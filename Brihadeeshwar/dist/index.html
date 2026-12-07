@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#282923">
+  <title>Brihadeeshwar · Temple Walk</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="walk">
+    <canvas id="world" tabindex="0" aria-label="First-person temple walk. Use W A S D to walk and move the mouse to look. Click for continuous mouse-look, Escape for menus."></canvas>
+    <div class="shade"></div>
+    <header>
+      <div class="identity"><span class="monogram" aria-hidden="true">◈</span><div><span class="place">Thanjavur · Tamil Nadu</span><h1>Brihadeeshwar</h1></div></div>
+      <span class="place">Present day</span>
+    </header>
+    <footer>
+      <div class="position"><span class="place">Temple walk</span><h2 id="landmark">Eastern courtyard</h2></div>
+      <div class="tools">
+        <button id="mapButton" aria-haspopup="dialog">Map</button>
+        <button id="help" aria-label="Walking controls and credits" aria-haspopup="dialog">?</button>
+      </div>
+    </footer>
+    <div id="hint">WASD to walk <span>·</span> Drag to look</div>
+    <div id="pad" aria-label="Drag to walk"><div id="knob"></div></div>
+    <div id="loading" role="status">Opening the courtyard…</div>
+    <dialog id="panel">
+      <div class="panel-head"><span class="place">Temple walk</span><button id="close" aria-label="Close">×</button></div>
+      <section id="directions"><h2>Find your footing</h2>
+        <p>Walk with WASD or the arrow keys. Move the mouse to look around. Click the scene once for continuous mouse-look and press Escape to use the menus. I, J, K and L also turn the view.</p>
+        <p>On a touch screen, drag the lower-left walking pad and swipe the scene to look around.</p>
+        <p>Explore at eye level. Use the map to move to another viewpoint.</p>
+        <hr><h3>About the rendering</h3><p>This artist’s interpretation draws on the layout and architecture of Brihadeeshwar Temple in Thanjavur. This present-day courtyard uses modeled proportions and details.</p>
+        <a href="https://artsandculture.google.com/story/HgWhnVO44mWnIw" target="_blank" rel="noopener noreferrer">See photographs of the temple ↗</a>
+      </section>
+      <section id="mapView" hidden><h2>The courtyard</h2><p>Choose a viewpoint to continue walking from there.</p>
+        <canvas id="plan" width="400" height="230" aria-label="Plan of the courtyard with current position"></canvas>
+        <div id="locations"></div>
+      </section>
+    </dialog>
+  </main>
+  <script type="module" src="./walk.js"></script>
+</body>
+</html>
