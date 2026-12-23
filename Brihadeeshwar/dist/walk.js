@@ -6,7 +6,7 @@ import {buildEnvironment} from './environment.js';
 const el=id=>document.getElementById(id);
 const canvas=el('world'), panel=el('panel');
 const views=[
-  {name:'Maratha entrance',x:0,z:114,yaw:0,pitch:.14},
+  {name:'Maratha entrance',x:0,z:124.9,yaw:0,pitch:.253},
   {name:'Keralantakan Tiruvasal',x:0,z:100,yaw:0,pitch:.32},
   {name:'Outer courtyard',x:12,z:77,yaw:-.5,pitch:.22},
   {name:'Rajarajan Tiruvasal',x:0,z:65,yaw:0,pitch:.25},
@@ -36,14 +36,22 @@ function start(){
   const player=new T.Object3D(),keys=new Set(),stick={x:0,y:0};
   let yaw,pitch,last=0,frameTime=0,frameCount=0;
   let pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.65);
-  function resize(){dirty=true;renderer.setPixelRatio(pixelRatio);renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();}
+  function resize(){
+    dirty=true;
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+    camera.aspect=canvas.clientWidth/canvas.clientHeight;
+    // Preserve enough horizontal view for the full row of niches in portrait.
+    camera.fov=T.MathUtils.clamp(2*Math.atan(.339/camera.aspect)*180/Math.PI,63,79);
+    camera.updateProjectionMatrix();
+  }
   new ResizeObserver(resize).observe(canvas);resize();
   function teleport(v){dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
   teleport(location.hash==='#nandi' ? views[5] : views[0]);
   function stopWalking(){keys.clear();stick.x=stick.y=0;el('knob').style.transform='';}
   window.addEventListener('blur',stopWalking);document.addEventListener('visibilitychange',()=>{last=0;stopWalking();});
   function plan(){
-    const c=el('plan'),ctx=c.getContext('2d'),sx=z=>24+(116-z)*2.02,sy=x=>115-x*1.8;
+    const c=el('plan'),ctx=c.getContext('2d'),sx=z=>14+(128-z)*1.95,sy=x=>115-x*1.8;
     ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#877e65';ctx.lineWidth=2;ctx.strokeRect(sx(56),sy(48),sx(-57)-sx(56),sy(-48)-sy(48));
     ctx.fillStyle='#a99b7e';
     for(const o of obstacles){ctx.fillRect(sx(o.maxZ),sy(o.maxX),Math.max(1,(o.maxZ-o.minZ)*2.02),Math.max(1,(o.maxX-o.minX)*1.8));}
@@ -107,7 +115,7 @@ function start(){
   function occupied(x,z,padding){return obstacles.some(o=>x>o.minX-padding&&x<o.maxX+padding&&z>o.minZ-padding&&z<o.maxZ+padding);}
   function allowed(x,z){
     const halfWidth=z>92.6?11.3:47.3;
-    return Math.abs(x)<halfWidth&&z<116&&z>-57&&!occupied(x,z,.29);
+    return Math.abs(x)<halfWidth&&z<127.3&&z>-57&&!occupied(x,z,.29);
   }
   const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)));
   function update(dt){

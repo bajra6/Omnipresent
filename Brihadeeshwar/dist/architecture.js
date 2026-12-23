@@ -1,3 +1,4 @@
+import {buildMaratha} from './maratha.js';
 import {buildPavilion} from './nandi.js';
 import { stoneMaterial, reliefPanels, masonry } from './surfaces.js';
 
@@ -316,57 +317,7 @@ export function buildArchitecture(THREE, scene) {
   }
   gopuram(0,92,5); // Keralantakan Tiruvasal.
 
-  // Low walls frame the approach to the plain Maratha entrance.
-  const entrancePlaster='#d0c4ac';
-  for (const side of [-1,1]) {
-    enclosureWall(side*12,100,.85,16,2.5);
-    put('box',side*7.65,2.75,108,8.7,5.5,2.1,entrancePlaster,'wall');
-    put('box',side*3.8,3.0,108,1.5,6,2.6,light);
-    put('box',side*3.8,.35,108,1.85,.7,2.85,ledge);
-    put('capital',side*3.8,5.7,108,1.9,.6,2.8,light);
-    block(side*7.65,108,8.7,2.1);
-    block(side*3.8,108,1.85,2.85);
-  }
-  // A continuous vaulted soffit carries the masonry over the entrance.
-  const vault = new THREE.Shape();
-  vault.moveTo(-3.25,0);
-  vault.lineTo(-2.88,0);
-  vault.bezierCurveTo(-2.88,1.35,-1.58,2.15,0,2.15);
-  vault.bezierCurveTo(1.58,2.15,2.88,1.35,2.88,0);
-  vault.lineTo(3.25,0);
-  vault.lineTo(3.25,2.7);
-  vault.lineTo(-3.25,2.7);
-  vault.closePath();
-  const vaultMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(vault,{
-    depth:2.38, bevelEnabled:true, bevelThickness:.04, bevelSize:.035, bevelSegments:2
-  }),materials.trim.clone());
-  vaultMesh.material.color.set('#e5d2af');
-  vaultMesh.position.set(0,3.45,106.81);
-  vaultMesh.castShadow=vaultMesh.receiveShadow=true;
-  root.add(vaultMesh);
-  for(const side of [-1,1]){
-    const facade = face(0,108,side===1?0:pi,1.21);
-    for(const sign of [-1,1]){
-      facade('box',sign*3.55,1.72,.14,1.32,3.44,.44,ledge);
-      facade('box',sign*3.55,.48,.21,1.46,.24,.54,light);
-      facade('box',sign*3.55,3.4,.2,1.54,.26,.65,light);
-      for(const offset of [-.46,.46]){
-        facade('shaft',sign*3.55+offset,1.98,.39,.18,2.65,.18,pale);
-      }
-      figure(face(0,108,side===1?0:pi,1.57),sign*3.55,.77,.82);
-    }
-    facade('arch',0,3.45,.1,6.67,4.96,1.06,ledge);
-    facade('arch',0,3.45,.24,6.04,4.49,.65,light);
-    for(let j=0;j<=26;j++){
-      const angle = pi*j/26;
-      facade('small',3.21*Math.cos(angle),3.45+2.36*Math.sin(angle),.27,.135,.145,.12,pale);
-    }
-  }
-  courses(0,108,6.05,9.6,2.6,[[.21,.08,shadow],[.22,.51,light,'slope'],[.17,.64,ledge],[.36,.18,pale],[.15,.56,ledge]]);
-  friezeCourse(0,108,6.84,9.78,2.78,.35,'lotus');
-  for(let i=-4;i<=4;i++){
-    put('pot',i*1.03,7.40,108,.42,.54,.42,ledge);
-  }
+  buildMaratha(THREE,root,block,materials);
   for(const {form,mat,matrices,colors} of batches.values()){
     if (form === 'box') {
       root.add(masonry(THREE, geometries.box, materials[mat], matrices, colors, mat === 'wall'));

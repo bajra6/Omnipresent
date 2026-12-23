@@ -63,7 +63,7 @@ export function buildEnvironment(T, scene, obstacles, shadowSize) {
   const trunks=[],fronds=[],dummy=new T.Object3D();
   for(let i=0;i<85;i++){
     let x=(random()-.5)*168,z=(random()-.5)*185;
-    if(Math.abs(x)<54&&z>-65&&z<121)x=(x<0?-1:1)*(55+random()*21);
+    if(Math.abs(x)<54&&z>-65&&z<129)x=(x<0?-1:1)*(55+random()*21);
     const h=6+random()*7;dummy.position.set(x,h*.5,z);dummy.rotation.set(0,0,0);dummy.scale.set(.22,h,.22);dummy.updateMatrix();trunks.push(dummy.matrix.clone());
     for (let k=0;k<16;k++) {
       const angle=k*2.4+random()*.24;
