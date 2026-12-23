@@ -1,53 +1,95 @@
-export function buildEnvironment(T,scene) {
-  let seed=84619;
-  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
-  const ctx=canvas.getContext('2d');
-  const pixels=ctx.createImageData(1024,1024);
-  const fields=[8,32,128].map(size=>({size,values:Float32Array.from({length:size*size},random)}));
-  function noise(field,x,y) {
-    const {size,values}=field,u=x*size/1024,v=y*size/1024;
-    const i=u|0,j=v|0, a=u-i,b=v-j;
-    const at=(p,q)=>values[(q%size)*size+(p%size)];
-    return (at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b;
+import { stoneMaterial } from './surfaces.js';
+
+function courtyardFloor(T, obstacles) {
+  const ground = new T.PlaneGeometry(256, 256, 384, 384);
+  ground.rotateX(-Math.PI/2);
+  const points = ground.attributes.position;
+  const colors = new Float32Array(points.count * 3);
+  colors.fill(1);
+  // Ambient light falls off at the foot of each wall, pillar and plinth.
+  for (const box of obstacles) {
+    const reach = Math.min(2.6, .8 + Math.min(box.maxX-box.minX, box.maxZ-box.minZ));
+    const firstColumn = Math.max(0, Math.floor((128 + box.minX - reach) * 1.5));
+    const lastColumn = Math.min(384, Math.ceil((128 + box.maxX + reach) * 1.5));
+    const firstRow = Math.max(0, Math.floor((128 + box.minZ - reach) * 1.5));
+    const lastRow = Math.min(384, Math.ceil((128 + box.maxZ + reach) * 1.5));
+    for (let row = firstRow; row <= lastRow; row++) {
+      for (let col = firstColumn; col <= lastColumn; col++) {
+        const i = row * 385 + col;
+        const x = points.getX(i), z = points.getZ(i);
+        const dx = Math.max(0, box.minX-x, x-box.maxX);
+        const dz = Math.max(0, box.minZ-z, z-box.maxZ);
+        const occlusion = 1 - .65 * Math.exp(-3 * Math.hypot(dx,dz) / reach);
+        const value = Math.min(colors[i*3], occlusion);
+        colors.set([value, value, value], i*3);
+      }
+    }
   }
-  const stone=Array.from({length:128},()=>random()*16);
-  for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
-    const row=y>>6,sx=(x+(row%2)*64)%1024;
-    const offset=noise(fields[1],x,y)*1.6,edge=Math.min(sx%128,128-sx%128,y%64,64-y%64);
-    let value=119+stone[row*8+(sx>>7)]+noise(fields[0],x,y)*23+noise(fields[1],x,y)*16+noise(fields[2],x,y)*14+random()*11;
-    if(edge<1+offset)value-=31;else if(edge<3+offset)value+=9;
-    const p=(y*1024+x)*4;pixels.data[p]=value+11;pixels.data[p+1]=value+3;pixels.data[p+2]=value-8;pixels.data[p+3]=255;
-  }
-  ctx.putImageData(pixels,0,0);
-  const tex=new T.CanvasTexture(canvas);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(19,19);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
-  const ground=new T.Mesh(new T.PlaneGeometry(255,255),new T.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.085,roughness:.91}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-  const hemi=new T.HemisphereLight(0xe3edff,0xb49c7b,1.58);scene.add(hemi);
-  const sun=new T.DirectionalLight(0xffe5b6,2.55);sun.position.set(-48,63,41);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-75,right:75,top:78,bottom:-78,near:1,far:205});sun.shadow.normalBias=.055;sun.shadow.bias=-.00025;scene.add(sun);
-  scene.fog=new T.FogExp2(0xe3d4b8,.0026);
-  const sky=new T.Mesh(new T.SphereGeometry(350,32,18),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{warm:{value:1}},vertexShader:`
-  varying vec3 dir;
-  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`
-  varying vec3 dir;uniform float warm;
-  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
-  void main(){vec3 n=normalize(dir);float h=max(n.y,0.);vec3 c=mix(mix(vec3(.85,.87,.84),vec3(.96,.86,.70),warm),vec3(.32,.56,.72),pow(h,.54));vec2 uv=n.xz/(h+.09)*1.3;
-  float cloud=noise(uv)*.54+noise(uv*2.1)*.26+noise(uv*4.3)*.14+noise(uv*8.7)*.06;
-  c=mix(c,vec3(.96,.94,.88),smoothstep(.51,.77,cloud)*smoothstep(.0,.19,h)*.68);
-  float glow=max(dot(n,normalize(vec3(-48.,63.,41.))),0.);c+=vec3(.21,.16,.09)*pow(glow,12.);gl_FragColor=vec4(c,1.);}`}));
-  scene.add(sky);
+  ground.setAttribute('color', new T.BufferAttribute(colors,3));
+  const paving = stoneMaterial(T, 'red_sandstone_pavement', .58, 49);
+  paving.vertexColors = true;
+  paving.color.setRGB(1.5,1.62,1.75);
+  const floor = new T.Mesh(ground, paving);
+  floor.receiveShadow = true;
+  return floor;
+}
+
+export function buildEnvironment(T, scene, obstacles, shadowSize) {
+  let seed = 84619;
+  const random = () => ((seed = (Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+  scene.add(courtyardFloor(T, obstacles));
+  const hemi = new T.HemisphereLight(0xe2edff, 0xd8b699, 1.94);
+  const sun = new T.DirectionalLight(0xffe8c9, 3.05);
+  sun.position.set(-84, 85, 95);
+  sun.target.position.set(0, 0, 26);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
+  Object.assign(sun.shadow.camera, {left:-100, right:100, top:92, bottom:-92, near:1, far:270});
+  sun.shadow.normalBias = .025;
+  sun.shadow.bias = -.00008;
+  scene.add(hemi, sun, sun.target);
+  scene.fog = new T.FogExp2(0xe9ded1, .0032);
+  scene.background = new T.Color(0xb4cde1);
+  const panorama = new T.TextureLoader().load(new URL('./textures/sky.jpg', import.meta.url).href);
+  panorama.colorSpace = T.SRGBColorSpace;
+  const dome = new T.Mesh(
+    new T.SphereGeometry(330, 64, 32),
+    new T.MeshBasicMaterial({map:panorama, side:T.BackSide, depthWrite:false, fog:false, toneMapped:false})
+  );
+  dome.rotation.y = Math.PI;
+  dome.renderOrder = -1;
+  scene.add(dome);
   // Palms outside the enclosure silhouette the low horizon.
   const trunks=[],fronds=[],dummy=new T.Object3D();
   for(let i=0;i<85;i++){
     let x=(random()-.5)*168,z=(random()-.5)*185;
-    if(Math.abs(x)<52&&Math.abs(z)<69){if(i%2)x=(x<0?-1:1)*(53+random()*21);else z=(z<0?-1:1)*(69+random()*18);}
+    if(Math.abs(x)<54&&z>-65&&z<121)x=(x<0?-1:1)*(55+random()*21);
     const h=6+random()*7;dummy.position.set(x,h*.5,z);dummy.rotation.set(0,0,0);dummy.scale.set(.22,h,.22);dummy.updateMatrix();trunks.push(dummy.matrix.clone());
-    for(let k=0;k<10;k++){const a=k*.627+random()*.3;dummy.position.set(x,h,z);dummy.rotation.set(0,a,0);dummy.scale.setScalar(.7+random()*.5);dummy.updateMatrix();fronds.push(dummy.matrix.clone());}
+    for (let k=0;k<16;k++) {
+      const angle=k*2.4+random()*.24;
+      dummy.position.set(x,h,z);
+      dummy.rotation.set(0,angle,(k%4)*.23-.33,'YXZ');
+      dummy.scale.setScalar(.82+random()*.52);
+      dummy.updateMatrix();
+      fronds.push(dummy.matrix.clone());
+    }
   }
   function instances(geometry,material,matrices){const m=new T.InstancedMesh(geometry,material,matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));scene.add(m);}
   instances(new T.CylinderGeometry(.68,1,1,7),new T.MeshLambertMaterial({color:0x7b6c51}),trunks);
   const verts=[];
-  for(let i=0;i<19;i++){let u=i/19,x=u*4,y=1.35*Math.sin(Math.PI*u)-u*.9,w=.55*Math.sin(Math.PI*(.09+u*.88));for(const side of [-1,1])verts.push(x,y,0,x+.13,y+.04,0,x+.48,y-.28,side*w);}
+  function rib(t) {
+    return [4.4*t, 1.55*Math.sin(Math.PI*t)-t*.9, 0];
+  }
+  for (let i=0;i<26;i++) {
+    const u=i/26;
+    const a=rib(u), b=rib((i+1)/26);
+    const width=.73*Math.sin(Math.PI*(.04+u*.96))**.7;
+    for (const side of [-1,1]) {
+      const tip=[a[0]+.5, a[1]-.34, side*width];
+      const next=[tip[0]+.115,tip[1]+(b[1]-a[1])-.07,side*width*.97];
+      verts.push(...a,...b,...tip,...tip,...b,...next);
+    }
+  }
   const leaf=new T.BufferGeometry();leaf.setAttribute('position',new T.Float32BufferAttribute(verts,3));leaf.computeVertexNormals();instances(leaf,new T.MeshLambertMaterial({color:0x526037,side:T.DoubleSide}),fronds);
-  return festival=>{sky.material.uniforms.warm.value=festival?1:0;sun.color.setHex(festival?0xffe4b9:0xfff2dd);sun.intensity=festival?2.55:2.22;};
+  return dome;
 }

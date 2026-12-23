@@ -1,3 +1,6 @@
+import {buildPavilion} from './nandi.js';
+import { stoneMaterial, reliefPanels, masonry } from './surfaces.js';
+
 // The courtyard's eastern approach is +Z. All dimensions are in metres.
 // Original sculptural interpretation, with separate batches for masonry and cut stone.
 export function buildArchitecture(THREE, scene) {
@@ -9,80 +12,33 @@ export function buildArchitecture(THREE, scene) {
   const block = (x, z, w, d) => obstacles.push({minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2});
   let seed = 71421;
   const random = () => { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed/4294967296; };
-  function stoneTexture(jointed) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-    const field = ctx.createImageData(512,512);
-    for (let i=0; i<field.data.length; i+=4) {
-      const grain = random()+random()+random()-1.5;
-      const v = 213+grain*29;
-      field.data.set([v+3, v+1, v, 255],i);
-    }
-    ctx.putImageData(field,0,0);
-    // Periodic cloudy mineral variation under the sharper flecks.
-    for (let i=0;i<100;i++) {
-      let x=random()*512,y=random()*512,r=4+random()*36;
-      const value=random()>.55?'255,250,236':'73,63,54';
-      for (const dx of [-512,0,512]) for (const dy of [-512,0,512]) {
-        const cx=x+dx,cy=y+dy;
-        if(cx+r<0 || cy+r<0 || cx-r>512 || cy-r>512) continue;
-        const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);
-        g.addColorStop(0,'rgba('+value+',.15)'); g.addColorStop(1,'rgba('+value+',0)');
-        ctx.fillStyle=g;ctx.fillRect(cx-r,cy-r,r*2,r*2);
-      }
-    }
-    if (jointed) {
-      const rows=[0,54,118,179,248,311,383,444,512];
-      for(let row=0;row<rows.length-1;row++) {
-        const y=rows[row],h=rows[row+1]-y;
-        const joints=[0,115,261,369,512];
-        const offset=row%2===0?19:83;
-        for(let j=0;j<4;j++) {
-          const x=joints[j]+offset,w=joints[j+1]-joints[j],t=random();
-          for(const shift of [-512,0]) {
-            ctx.fillStyle=t>.45?'rgba(255,238,208,'+(t*.09)+')':'rgba(76,68,57,'+((1-t)*.1)+')';
-            ctx.fillRect(x+shift,y,w,h);
-            ctx.fillStyle='rgba(47,42,34,.53)';
-            ctx.fillRect(x+shift,y,1.45,h);
-            ctx.fillStyle='rgba(255,251,232,.46)';
-            ctx.fillRect(x+shift+1.45,y+1,1,h-1);
-          }
-        }
-        ctx.fillStyle='rgba(37,31,25,.51)';ctx.fillRect(0,y,512,1.8);
-        ctx.fillStyle='rgba(255,248,226,.56)';ctx.fillRect(0,y+1.8,512,1);
-      }
-    }
-    const texture=new THREE.CanvasTexture(canvas);
-    texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-    texture.anisotropy=4;
-    texture.colorSpace=THREE.SRGBColorSpace;
-    return texture;
-  }
-  // Use the renderer's standard material path for visible and shadow passes.
-  function material(texture) {
-    return new THREE.MeshStandardMaterial({
-      map: texture, bumpMap: texture, bumpScale: .035, roughness: .94
-    });
-  }
-  const materials={
-    wall:material(stoneTexture(true)), trim:material(stoneTexture(false)),
-    metal:new THREE.MeshStandardMaterial({roughness:.37,metalness:.61})
+  const materials = {
+    wall: stoneMaterial(THREE, 'stone_floor', .72),
+    trim: stoneMaterial(THREE, 'rock_boulder_dry', .38),
+    metal: new THREE.MeshStandardMaterial({roughness:.37,metalness:.61}),
   };
-  const sandstone='#ac8765', light='#c3a07b', ledge='#b39371', shadow='#70573f', ochre='#a77a51', pale='#cbb38d';
-  const basalt='#4c4941', brass='#bc9250';
+  const relief = reliefPanels(THREE);
+  materials.carving = relief.material;
+  const frieze = new THREE.TextureLoader().load(new URL('./textures/frieze.jpg',import.meta.url).href);
+  frieze.colorSpace = THREE.SRGBColorSpace;
+  frieze.anisotropy = 8;
+  materials.frieze = new THREE.MeshStandardMaterial({
+    map:frieze, bumpMap:frieze, bumpScale:.016, roughness:.93
+  });
+  const sandstone='#b49e83', light='#c4ae91', ledge='#baa389', shadow='#826e58', ochre='#b09273', pale='#d0bc9d';
+  const brass='#bc9250';
   const lathe=(points,sides)=>new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)),sides);
   function frustum(top) {
-    const points=[],indices=[];
+    const points=[],indices=[],uv=[];
     const lower=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
-    const addFace=(a,b,c,d)=>{let i=points.length/3;points.push(...a,...b,...c,...d);indices.push(i,i+1,i+2,i,i+2,i+3);};
+    const addFace=(a,b,c,d)=>{let i=points.length/3;points.push(...a,...b,...c,...d);uv.push(0,0,1,0,1,1,0,1);indices.push(i,i+1,i+2,i,i+2,i+3);};
     for(let i=0;i<4;i++) {
       const a=lower[i],b=lower[(i+1)%4];
       addFace([b[0],-.5,b[1]],[a[0],-.5,a[1]],[a[0]*top,.5,a[1]*top],[b[0]*top,.5,b[1]*top]);
     }
     addFace([-.5*top,.5,-.5*top],[-.5*top,.5,.5*top],[.5*top,.5,.5*top],[.5*top,.5,-.5*top]);
     addFace([-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]);
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));g.setIndex(indices);g.computeVertexNormals();return g;
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));g.setIndex(indices);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
   }
   // Rounded barrel roof profile for salas and the crown of the gopuram.
   function barrel() {
@@ -93,26 +49,37 @@ export function buildArchitecture(THREE, scene) {
   }
   function archGeometry() {
     const shape=new THREE.Shape();shape.absarc(0,0,.5,0,pi,false);
-    shape.lineTo(-.345,0);shape.absarc(0,0,.345,pi,0,true);shape.closePath();
+    shape.lineTo(-.435,0);shape.absarc(0,0,.435,pi,0,true);shape.closePath();
     const g=new THREE.ExtrudeGeometry(shape,{depth:.25,bevelEnabled:false,curveSegments:6});
     g.translate(0,0,-.125); return g;
   }
   const geometries={
-    box:new THREE.BoxGeometry(1,1,1), round:new THREE.SphereGeometry(.5,9,6),
+    ...relief.geometries,
+    box:new THREE.BoxGeometry(1,1,1), round:new THREE.SphereGeometry(.5,16,10),
     small:new THREE.SphereGeometry(.5,6,4), shaft:new THREE.CylinderGeometry(.5,.5,1,8),
     taper:new THREE.CylinderGeometry(.34,.5,1,8), slope:frustum(.82), pyramid:frustum(.4),
     barrel:barrel(), arch:archGeometry(),
     capital:lathe([[.34,-.5],[.30,-.26],[.47,.13],[.48,.27],[.40,.34],[.5,.45],[.5,.5]],8),
-    dome:lathe([[.45,-.5],[.51,-.43],[.52,-.32],[.48,-.25],[.54,-.18],[.55,-.08],[.5,.10],[.39,.27],[.26,.37],[.14,.41],[.11,.5]],8),
+    dome:lathe([[0,-.5],[.45,-.5],[.51,-.43],[.52,-.32],[.48,-.25],[.54,-.18],[.55,-.08],[.5,.10],[.39,.27],[.26,.37],[.14,.41],[.11,.5],[0,.5]],8),
     pot:lathe([[.35,-.5],[.24,-.29],[.5,.05],[.43,.21],[.2,.33],[.23,.41],[.02,.5]],8)
   };
+  const strips = { arches:[.603,.996], lions:[.25,.595], lotus:[.005,.245] };
+  for (const [name, [bottom,top]] of Object.entries(strips)) {
+    const strip = new THREE.PlaneGeometry(1,1);
+    const uv = strip.attributes.uv;
+    for (let i=0;i<uv.count;i++) {
+      uv.setXY(i,.005+uv.getX(i)*.949,THREE.MathUtils.lerp(bottom,top,uv.getY(i)));
+    }
+    geometries[name]=strip;
+  }
   const batches=new Map(), dummy=new THREE.Object3D(), color=new THREE.Color();
   function put(form,x,y,z,w,h,d,shade=light,mat='trim',ry=0,rz=0,rx=0) {
     const key=form+' '+mat;
     if(!batches.has(key)) batches.set(key,{form,mat,matrices:[],colors:[]});
     dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz,'YXZ');dummy.scale.set(w,h,d);dummy.updateMatrix();
     const batch=batches.get(key);batch.matrices.push(dummy.matrix.clone());
-    batch.colors.push(color.set(shade).clone().multiplyScalar(.965+random()*.07));
+    const gain = mat === 'wall' ? 2.15 : mat === 'trim' ? 1.45 : 1;
+    batch.colors.push(color.set(shade).clone().multiplyScalar(gain*(.91+random()*.18)));
   }
   function face(cx,cz,yaw,r) {
     const s=Math.sin(yaw),c=Math.cos(yaw);
@@ -124,33 +91,51 @@ export function buildArchitecture(THREE, scene) {
     }
     return y;
   }
+  function friezeCourse(x,z,y,width,depth,height,pattern) {
+    // Fit a whole number of relief sections to each face, including the corners.
+    for (let side=0;side<4;side++) {
+      const span = side%2 ? depth : width;
+      const distance = (side%2 ? width : depth)/2;
+      const place = face(x,z,side*pi/2,distance+.012);
+      const count = Math.max(1,Math.round(span/(height*(pattern==='lotus'?11:7.6))));
+      const section = span/count;
+      for(let i=0;i<count;i++) {
+        place(pattern,(i+.5)*section-span/2,y,0,section,height,1,'#e1cfb7','frieze');
+      }
+    }
+  }
   function plinth(x,z,y,w,d,h=1) {
+    friezeCourse(x,z,y+.37*h,w+1.15,d+1.15,.335*h,'lions');
+    friezeCourse(x,z,y+1.70*h,w+1.06,d+1.06,.23*h,'lotus');
     return courses(x,z,y,w,d,[[.20*h,1.0,shadow],[.34*h,1.15,ledge],[.18*h,.65,pale],
       [.61*h,.36,sandstone,'box','wall'],[.26*h,.74,light,'slope'],[.23*h,1.06,ledge],[.14*h,.60,shadow],[.24*h,.8,light]]);
   }
-  // A shallow stone figure in the niche, with a crown, bent arms and flanking pilasters.
+  let guardian = 0;
   function figure(f,u,y,a) {
-    const piece=(type,x,dy,v,w,h,d,col,rz=0)=>f(type,u+x*a,y+dy*a,v*a,w*a,h*a,d*a,col,'trim',0,rz);
-    piece('box',0,.95,.04,.99,1.91,.11,shadow);
-    piece('box',0,.08,.21,.84,.17,.41,ledge);
-    piece('taper',-.10,.45,.21,.23,.68,.25,ochre,.07);piece('taper',.12,.44,.2,.22,.68,.25,ochre,-.12);
-    piece('taper',0,.74,.19,.58,.48,.35,ledge);piece('round',0,1.06,.18,.59,.56,.36,ledge);
-    piece('small',.02,1.47,.20,.31,.37,.29,light);piece('taper',.02,1.74,.19,.30,.31,.29,ledge);
-    piece('small',.02,1.93,.18,.16,.16,.18,ochre);
-    piece('round',-.28,1.03,.22,.18,.50,.17,ledge,-.25);
-    piece('round',.31,1.14,.22,.16,.40,.20,ledge,.62);
-    piece('small',.39,1.39,.25,.14,.26,.15,light);
-    for(const sign of [-1,1]) {
-      piece('shaft',sign*.63,.84,.13,.18,1.58,.20,light);
-      piece('capital',sign*.63,1.69,.12,.30,.23,.26,ledge);
+    const height = 2.46*a;
+    const width = .98*a;
+    const center = y+height/2;
+    f('box',u,center,.025*a,width+.12*a,height+.1*a,.15*a,shadow);
+    const carving = a < .8 ? 'miniature' : 'guardian';
+    f(carving+guardian,u,center,.105*a,width,height,a,'#fff1dc','carving');
+    guardian = (guardian+1)%4;
+    for(const side of [-1,1]){
+      const post=u+side*.56*a;
+      f('shaft',post,center,.115*a,.135*a,height,.15*a,ledge);
+      f('capital',post,y+height-.12*a,.12*a,.24*a,.24*a,.25*a,light);
     }
-    piece('box',0,1.88,.12,1.6,.17,.46,light);
-    piece('arch',0,1.94,.12,1.15,1.15,1.15,pale);
-    piece('small',0,2.53,.12,.19,.30,.23,ledge);
+    f('box',u,y,.11*a,1.39*a,.14*a,.44*a,ledge);
+    f('box',u,y+height,.12*a,1.42*a,.11*a,.43*a,light);
+    f('slope',u,y+height+.115*a,.11*a,1.55*a,.14*a,.49*a,ledge);
   }
   function kudu(f,x,y,w) {
     f('small',x,y+.13*w,0,w*.69,w*.60,.17*w,shadow);
     f('arch',x,y+.06*w,.09*w,w,w,w,light);
+    f('arch',x,y+.06*w,.14*w,.77*w,.77*w,.68*w,pale);
+    for (let i=1;i<=5;i++) {
+      const angle = i*pi/6;
+      f('small',x+.47*w*Math.cos(angle),y+w*(.06+.47*Math.sin(angle)),.18*w,.105*w,.12*w,.105*w,ledge);
+    }
     f('small',x,y+.30*w,.11*w,.21*w,.30*w,.19*w,ledge);
     f('pot',x,y+.62*w,.04*w,.22*w,.3*w,.20*w,ochre);
   }
@@ -173,6 +158,7 @@ export function buildArchitecture(THREE, scene) {
         if(elaborate || i%2===0) figure(f,u,y+h*.13,Math.min(1.34,h*.30));
       }
     }
+    friezeCourse(x,z,y+h+.55,w+1.35,d+1.35,.2,'lotus');
     return courses(x,z,y+h,w,d,[[.16,.7,shadow],[.29,1.05,light,'slope'],[.20,1.35,ledge]]);
   }
   function rooftopShrine(f,u,y,w,corner) {
@@ -181,7 +167,14 @@ export function buildArchitecture(THREE, scene) {
     f('box',u,y+h*.48,-w*.14,w,h*.14,w*.88,light);
     f(corner?'pyramid':'barrel',u,y+h*.76,-w*.14,w*.93,corner?h*.44:h*.95,w*.80,ledge);
     f('pot',u,y+h*1.06,-w*.14,w*.15,h*.32,w*.15,light);
-    kudu(f,u,y+h*.34,w*.56);
+    for(const sign of [-1,1]){
+      f('shaft',u+sign*w*.34,y+h*.24,w*.23,w*.1,h*.44,w*.1,light);
+      f('capital',u+sign*w*.34,y+h*.41,w*.23,w*.16,h*.14,w*.16,pale);
+    }
+    const archWidth=w*.56;
+    f('arch',u,y+h*.34,w*.29,archWidth,archWidth,archWidth,light);
+    f('small',u,y+h*.46,w*.29,archWidth*.47,archWidth*.45,.1*w,shadow);
+    f('pot',u,y+h*.87,w*.29,w*.13,w*.16,w*.13,pale);
   }
   // Treated as thirteen receding talas, with kutas at the corners and salas along each face.
   function vimana(x,z) {
@@ -192,16 +185,21 @@ export function buildArchitecture(THREE, scene) {
       const t=tier/13,w=21.65-16.2*t,h=2.75-.9*t;
       y=courses(x,z,y,w,w,[[h*.48,-.34,sandstone,'box','wall'],[h*.065,.08,shadow],
         [h*.17,.58,light,'slope'],[h*.07,.8,ledge],[h*.07,-.18,shadow],[h*.145,-.08,ochre,'slope']]);
+      friezeCourse(x,z,y-h*.25,w+.84,w+.84,h*.17,'arches');
       for(let side=0;side<4;side++){
-        const f=face(x,z,side*pi/2,w*.5-.15);
+        const f=face(x,z,side*pi/2,w*.5+.035);
         const n=tier<4?5:tier<9?3:2;
         for(let j=0;j<=n;j++){
           // Each corner shrine straddles its two visible elevations.
           const u=(j/n-.5)*(w-.9);
-          if(j<n) rooftopShrine(f,u,y-h*.34,Math.min(1.9,w/(n+1)*.82),j===0);
+          if(j<n) rooftopShrine(f,u,y-h*.18,Math.min(2.35,w/(n+1)*.87),j===0);
           if(j<n) {
             const b=u+(w-.9)/(2*n);
             f('box',b,y-h*.73,0,.26,h*.45,.31,light);
+            const bay=(w-.9)/n;
+            for(const side of [-1,1]){
+              figure(f,b+side*bay*.235,y-h*.96,h*.175);
+            }
             kudu(f,b,y-h*.57,Math.min(.81,w*.085));
           }
         }
@@ -212,10 +210,17 @@ export function buildArchitecture(THREE, scene) {
       const a=i*pi/4;
       put('round',x+Math.sin(a)*2.65,y+.30,z+Math.cos(a)*2.65,1.14,1.18,1.18,ledge);
     }
-    put('dome',x,y+2.64,z,7.2,5.35,7.2,light,'trim',pi/8);
+    put('shaft',x,y+.06,z,6.96,.42,6.96,ledge,'trim',pi/8);
+    put('shaft',x,y+.31,z,7.56,.24,7.56,light,'trim',pi/8);
+    put('dome',x,y+2.94,z,7.2,5.35,7.2,light,'trim',pi/8);
+    for(let i=0;i<8;i++) {
+      const crownFace=face(x,z,i*pi/4,3.36);
+      kudu(crownFace,0,y+.62,1.5);
+      crownFace('pot',0,y+1.85,-.15,.4,.66,.4,pale);
+    }
     put('capital',x,y+5.48,z,1.65,.48,1.65,ledge);
-    put('pot',x,y+6.38,z,1.05,1.55,1.05,brass,'metal');
-    put('taper',x,y+7.47,z,.17,.75,.17,brass,'metal');
+    put('pot',x,y+6.49,z,1.45,1.84,1.45,brass,'metal');
+    put('taper',x,y+7.8,z,.24,1.13,.24,brass,'metal');
     block(x,z,26,26);
   }
   vimana(0,-25);
@@ -234,46 +239,9 @@ export function buildArchitecture(THREE, scene) {
   hall(0,1.0,13.1,8.1,3.55);
   for(let i=0;i<6;i++) put('box',0,.15*(6-i),5.6+i*.42,7.7,.30*(6-i),.65,ledge,'wall');
   block(0,6.45,8,3.1);
-  // The recumbent bull faces the sanctum, with folded forelegs and a prominent hump.
-  function nandi(z,y) {
-    const bull=(shape,x,dy,dz,w,h,d,shade=basalt,rz=0,rx=0)=>put(shape,x,y+dy,z+dz,w,h,d,shade,'trim',0,rz,rx);
-    bull('round',0,1.27,.2,2.5,2.12,4.85);
-    for(const s of [-1,1]){
-      bull('round',s*.85,.61,.96,1.07,.89,2.3);
-      bull('round',s*.81,.39,-1.29,.65,.63,1.97);
-      bull('round',s*.82,.26,-2.08,.54,.43,.58,'#373731');
-    }
-    bull('round',0,2.11,-.72,1.89,1.63,1.77);
-    bull('round',0,2.06,-1.41,1.60,2.11,1.8,basalt,0,-.32);
-    bull('round',0,2.71,-2.06,1.55,1.39,1.67);
-    bull('round',0,2.40,-2.74,1.25,.72,.99,'#49473f');
-    for(const s of [-1,1]){
-      bull('round',s*.89,2.79,-1.96,.84,.32,.53,basalt,s*.26);
-      bull('taper',s*.46,3.40,-1.85,.36,.83,.34,'#666253',-s*.31,-.16);
-      bull('small',s*.57,3.79,-1.79,.17,.19,.16,'#797262');
-      bull('small',s*.61,2.91,-2.48,.15,.14,.18,'#292b26');
-      bull('round',s*.33,2.54,-3.13,.16,.11,.13,'#272a24');
-    }
-    for(let k=0;k<11;k++){
-      const t=k/10*pi;
-      bull('small',.77*Math.cos(t),1.97-.68*Math.sin(t),-2.09,.17,.19,.14,'#82715b');
-    }
-    bull('pot',0,1.15,-2.10,.26,.40,.24,'#918067');
-  }
-  const pavilionTop=plinth(0,22,0,9.3,10.3,.61);
-  put('box',0,pavilionTop+.16,22,5,.32,7.6,shadow);
-  nandi(22,pavilionTop+.32);
-  for(const x of [-4,4]) for(const z of [17.7,22,26.3]) pillars(face(x,z,0,0),0,pavilionTop,4.52,.78);
-  for(const z of [17.7,26.3]) for(const x of [-1.85,1.85]) pillars(face(x,z,0,0),0,pavilionTop,4.52,.73);
-  const py=pavilionTop+4.52;
-  courses(0,22,py,9.9,11,[[.44,.15,ledge],[.32,.75,light,'slope'],[.22,.90,shadow],[.48,.35,ledge,'slope']]);
-  for(let side=0;side<4;side++){
-    const f=face(0,22,side*pi/2,side%2?4.9:5.45);
-    for(const u of [-3.9,-1.95,0,1.95,3.9]) rooftopShrine(f,u,py+1.36,1.25,Math.abs(u)>3);
-  }
-  block(0,22,10.5,11.5);
+  buildPavilion(THREE,root,{put,block,pillars,face,figure,friezeCourse,materials});
   // The gate has two solid side masses and an open axial passage.
-  function gopuram(x,z) {
+  function gopuram(x,z,tiers) {
     for(const s of [-1,1]){
       const xx=x+s*5.12;
       let y=plinth(xx,z,0,5.5,6.6,.85);
@@ -281,9 +249,11 @@ export function buildArchitecture(THREE, scene) {
       block(xx,z,6.65,7.75);
     }
     let y=courses(x,z,6.9,16.4,7.7,[[.64,.75,ledge],[.40,.47,light,'slope']]);
-    for(let k=0;k<5;k++) {
+    friezeCourse(x,z,7.22,17.15,8.45,.61,'lions');
+    for(let k=0;k<tiers;k++) {
       const w=15.8-k*1.8,d=7.2-k*.84,h=2.43-.16*k;
       y=courses(x,z,y,w,d,[[h*.63,0,ochre,'box','wall'],[h*.12,.3,shadow],[h*.17,.67,light,'slope'],[h*.08,.54,ledge]]);
+      friezeCourse(x,z,y-h*.045,w+.55,d+.55,.10*h,'lotus');
       for(const side of [0,1,2,3]){
         const f=face(x,z,side*pi/2,(side%2?w:d)/2);
         const n=side%2?2:Math.max(3,7-k);
@@ -297,7 +267,8 @@ export function buildArchitecture(THREE, scene) {
     put('barrel',x,y+.72,z,8.55,2.83,3.78,light);
     for(let k=-3;k<=3;k++) put('pot',x+k*1.12,y+1.80,z,.42,.71,.42,brass,'metal');
   }
-  gopuram(0,56);
+  // Gate order follows the supplied illustrated plan. Spacing is approximate.
+  gopuram(0,56,3); // Rajarajan Tiruvasal opens into the main courtyard.
   // Cloister walls and the rhythms of their sheltered colonnades.
   for(const s of [-1,1]){
     put('box',s*48,1.95,-.7,.75,3.9,114,sandstone,'wall');
@@ -328,19 +299,85 @@ export function buildArchitecture(THREE, scene) {
     block(x,z,w+1.1,w+2.8);
   }
   subsidiary(-29,-35,8.5);subsidiary(31,-33,7.1);subsidiary(31,19,7.6);
-  for (const x of [-48,48]) {
-    put('box',x,2,60.6,.85,4,9.2,sandstone,'wall');
-    put('box',x,4.15,60.6,1.1,.3,9.2,light);
-    block(x,60.6,.85,9.2);
+  function enclosureWall(x,z,width,depth,height) {
+    put('box',x,height/2,z,width,height,depth,sandstone,'wall');
+    put('box',x,.25,z,width+.25,.5,depth+.25,shadow);
+    put('box',x,height+.12,z,width+.22,.24,depth+.22,light);
+    block(x,z,width+.25,depth+.25);
   }
-  put('box',0,2,65.2,96,4,.85,sandstone,'wall');
-  put('box',0,4.15,65.2,96,.3,1.1,light);
-  block(0,65.2,96,.85);
+
+  // The first enclosed court connects the two gopurams.
+  for (const side of [-1,1]) {
+    enclosureWall(side*48,74,.85,36,3.4);
+    enclosureWall(side*28.2,92,39.6,.85,3.4);
+    for (let x=11;x<47;x+=3) {
+      put('box',side*x,3.75,92,.85,.7,1.05,ledge);
+    }
+  }
+  gopuram(0,92,5); // Keralantakan Tiruvasal.
+
+  // Low walls frame the approach to the plain Maratha entrance.
+  const entrancePlaster='#d0c4ac';
+  for (const side of [-1,1]) {
+    enclosureWall(side*12,100,.85,16,2.5);
+    put('box',side*7.65,2.75,108,8.7,5.5,2.1,entrancePlaster,'wall');
+    put('box',side*3.8,3.0,108,1.5,6,2.6,light);
+    put('box',side*3.8,.35,108,1.85,.7,2.85,ledge);
+    put('capital',side*3.8,5.7,108,1.9,.6,2.8,light);
+    block(side*7.65,108,8.7,2.1);
+    block(side*3.8,108,1.85,2.85);
+  }
+  // A continuous vaulted soffit carries the masonry over the entrance.
+  const vault = new THREE.Shape();
+  vault.moveTo(-3.25,0);
+  vault.lineTo(-2.88,0);
+  vault.bezierCurveTo(-2.88,1.35,-1.58,2.15,0,2.15);
+  vault.bezierCurveTo(1.58,2.15,2.88,1.35,2.88,0);
+  vault.lineTo(3.25,0);
+  vault.lineTo(3.25,2.7);
+  vault.lineTo(-3.25,2.7);
+  vault.closePath();
+  const vaultMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(vault,{
+    depth:2.38, bevelEnabled:true, bevelThickness:.04, bevelSize:.035, bevelSegments:2
+  }),materials.trim.clone());
+  vaultMesh.material.color.set('#e5d2af');
+  vaultMesh.position.set(0,3.45,106.81);
+  vaultMesh.castShadow=vaultMesh.receiveShadow=true;
+  root.add(vaultMesh);
+  for(const side of [-1,1]){
+    const facade = face(0,108,side===1?0:pi,1.21);
+    for(const sign of [-1,1]){
+      facade('box',sign*3.55,1.72,.14,1.32,3.44,.44,ledge);
+      facade('box',sign*3.55,.48,.21,1.46,.24,.54,light);
+      facade('box',sign*3.55,3.4,.2,1.54,.26,.65,light);
+      for(const offset of [-.46,.46]){
+        facade('shaft',sign*3.55+offset,1.98,.39,.18,2.65,.18,pale);
+      }
+      figure(face(0,108,side===1?0:pi,1.57),sign*3.55,.77,.82);
+    }
+    facade('arch',0,3.45,.1,6.67,4.96,1.06,ledge);
+    facade('arch',0,3.45,.24,6.04,4.49,.65,light);
+    for(let j=0;j<=26;j++){
+      const angle = pi*j/26;
+      facade('small',3.21*Math.cos(angle),3.45+2.36*Math.sin(angle),.27,.135,.145,.12,pale);
+    }
+  }
+  courses(0,108,6.05,9.6,2.6,[[.21,.08,shadow],[.22,.51,light,'slope'],[.17,.64,ledge],[.36,.18,pale],[.15,.56,ledge]]);
+  friezeCourse(0,108,6.84,9.78,2.78,.35,'lotus');
+  for(let i=-4;i<=4;i++){
+    put('pot',i*1.03,7.40,108,.42,.54,.42,ledge);
+  }
   for(const {form,mat,matrices,colors} of batches.values()){
+    if (form === 'box') {
+      root.add(masonry(THREE, geometries.box, materials[mat], matrices, colors, mat === 'wall'));
+      continue;
+    }
     const mesh=new THREE.InstancedMesh(geometries[form],materials[mat],matrices.length);
     matrices.forEach((matrix,i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,colors[i]);});
     mesh.name='Temple '+form+' '+mat;mesh.castShadow=true;mesh.receiveShadow=true;
-    mesh.computeBoundingSphere();root.add(mesh);
+    mesh.computeBoundingSphere();
+    if (mat === 'carving') mesh.frustumCulled = false;
+    root.add(mesh);
   }
   return {obstacles};
 }
