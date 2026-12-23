@@ -1,6 +1,7 @@
 import {crown} from './maratha-reliefs.js';
 
-const PI=Math.PI, center=108, front=3, spring=6.39, radius=2.03;
+import {courts} from './precincts.js';
+const PI=Math.PI, center=courts[0].east, front=3, spring=6.39, radius=2.03;
 
 // The Maratha gateway and Keralantakan tower are separate buildings.
 // Dimensions are estimated from the opening and the east elevation photos.
@@ -23,7 +24,7 @@ export function buildMaratha(T,root,block,materials){
       '#include <begin_vertex>\ngatePoint=(modelMatrix*vec4(position,1.)).xyz;');
     shader.fragmentShader=varying+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
-      float edge=abs(gatePoint.z-108.);
+      float edge=abs(gatePoint.z-${center.toFixed(1)});
       float inside=(1.-smoothstep(2.02,2.4,abs(gatePoint.x)))*(1.-smoothstep(.65,3.02,edge));
       float damp=1.-smoothstep(.0,1.35,gatePoint.y);
       float wash=texture2D(map, vMapUv*.425+vec2(.7,.23)).g;
@@ -127,13 +128,10 @@ export function buildMaratha(T,root,block,materials){
       molding(spiral,.046,lip);
     }
     // Outer enclosure and the lower, weather-darkened defensive walls.
-    box(s*28,2.35,-.44,40.38,4.7,1.46,wall);
-    box(s*28,5.02,-.44,40.4,.64,1.44,chisel);
-    box(s*28,5.38,-.44,40.45,.155,1.62,chisel);
-    block(s*10.05,center-.44,4.43,1.46);
-    box(s*12,1.43,-8,.85,2.86,16,wall);
-    box(s*12,2.9,-8,1.02,.15,16,chisel);
-    block(s*12,center-8,.85,16);
+    box(s*39.45,2.35,-.44,63.3,4.7,1.46,wall);
+    box(s*39.45,5.02,-.44,63.3,.64,1.44,chisel);
+    box(s*39.45,5.38,-.44,63.43,.155,1.62,chisel);
+    block(s*39.45,center-.44,63.3,1.46);
     for(let i=0;i<10;i++)box(s*(8.35+1.26*i),4.48,.303,.11,.14,.035,black);
     box(s*7.31,6.83,front-.24,1.095,.27,.62);
     box(s*7.31,6.962,front-.24,1.15,.065,.73,lip);

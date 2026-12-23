@@ -3,6 +3,7 @@ import { stoneMaterial } from './surfaces.js';
 function courtyardFloor(T, obstacles) {
   const ground = new T.PlaneGeometry(256, 256, 384, 384);
   ground.rotateX(-Math.PI/2);
+  ground.translate(0,0,16);
   const points = ground.attributes.position;
   const colors = new Float32Array(points.count * 3);
   colors.fill(1);
@@ -11,8 +12,8 @@ function courtyardFloor(T, obstacles) {
     const reach = Math.min(2.6, .8 + Math.min(box.maxX-box.minX, box.maxZ-box.minZ));
     const firstColumn = Math.max(0, Math.floor((128 + box.minX - reach) * 1.5));
     const lastColumn = Math.min(384, Math.ceil((128 + box.maxX + reach) * 1.5));
-    const firstRow = Math.max(0, Math.floor((128 + box.minZ - reach) * 1.5));
-    const lastRow = Math.min(384, Math.ceil((128 + box.maxZ + reach) * 1.5));
+    const firstRow = Math.max(0, Math.floor((112 + box.minZ - reach) * 1.5));
+    const lastRow = Math.min(384, Math.ceil((112 + box.maxZ + reach) * 1.5));
     for (let row = firstRow; row <= lastRow; row++) {
       for (let col = firstColumn; col <= lastColumn; col++) {
         const i = row * 385 + col;
@@ -40,11 +41,11 @@ export function buildEnvironment(T, scene, obstacles, shadowSize) {
   scene.add(courtyardFloor(T, obstacles));
   const hemi = new T.HemisphereLight(0xe2edff, 0xd8b699, 1.94);
   const sun = new T.DirectionalLight(0xffe8c9, 3.05);
-  sun.position.set(-84, 85, 95);
+  sun.position.set(-126, 127.5, 129.5);
   sun.target.position.set(0, 0, 26);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
-  Object.assign(sun.shadow.camera, {left:-100, right:100, top:92, bottom:-92, near:1, far:270});
+  Object.assign(sun.shadow.camera, {left:-132, right:132, top:112, bottom:-112, near:.1, far:320});
   sun.shadow.normalBias = .025;
   sun.shadow.bias = -.00008;
   scene.add(hemi, sun, sun.target);
@@ -63,7 +64,7 @@ export function buildEnvironment(T, scene, obstacles, shadowSize) {
   const trunks=[],fronds=[],dummy=new T.Object3D();
   for(let i=0;i<85;i++){
     let x=(random()-.5)*168,z=(random()-.5)*185;
-    if(Math.abs(x)<54&&z>-65&&z<129)x=(x<0?-1:1)*(55+random()*21);
+    if(Math.abs(x)<74&&z>-85&&z<145)x=(x<0?-1:1)*(75+random()*11);
     const h=6+random()*7;dummy.position.set(x,h*.5,z);dummy.rotation.set(0,0,0);dummy.scale.set(.22,h,.22);dummy.updateMatrix();trunks.push(dummy.matrix.clone());
     for (let k=0;k<16;k++) {
       const angle=k*2.4+random()*.24;

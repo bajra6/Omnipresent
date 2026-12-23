@@ -1,3 +1,5 @@
+import {buildOuterWalls} from './precincts.js';
+import {buildKeralantakan,buildVimanaCrown} from './keralantakan.js';
 import {buildMaratha} from './maratha.js';
 import {buildPavilion} from './nandi.js';
 import { stoneMaterial, reliefPanels, masonry } from './surfaces.js';
@@ -206,25 +208,10 @@ export function buildArchitecture(THREE, scene) {
         }
       }
     }
-    y=courses(x,z,y,5.1,5.1,[[.48,.62,light],[.80,.1,ochre,'shaft'],[.47,.3,ledge,'shaft']]);
-    for(let i=0;i<8;i++){
-      const a=i*pi/4;
-      put('round',x+Math.sin(a)*2.65,y+.30,z+Math.cos(a)*2.65,1.14,1.18,1.18,ledge);
-    }
-    put('shaft',x,y+.06,z,6.96,.42,6.96,ledge,'trim',pi/8);
-    put('shaft',x,y+.31,z,7.56,.24,7.56,light,'trim',pi/8);
-    put('dome',x,y+2.94,z,7.2,5.35,7.2,light,'trim',pi/8);
-    for(let i=0;i<8;i++) {
-      const crownFace=face(x,z,i*pi/4,3.36);
-      kudu(crownFace,0,y+.62,1.5);
-      crownFace('pot',0,y+1.85,-.15,.4,.66,.4,pale);
-    }
-    put('capital',x,y+5.48,z,1.65,.48,1.65,ledge);
-    put('pot',x,y+6.49,z,1.45,1.84,1.45,brass,'metal');
-    put('taper',x,y+7.8,z,.24,1.13,.24,brass,'metal');
     block(x,z,26,26);
+    return y;
   }
-  vimana(0,-25);
+  const crownBase=vimana(0,-25);
   function hall(x,z,w,d,height) {
     const y=plinth(x,z,0,w+.8,d+.8,1);
     const top=wallStorey(x,z,y,w,d,height,false);
@@ -240,7 +227,8 @@ export function buildArchitecture(THREE, scene) {
   hall(0,1.0,13.1,8.1,3.55);
   for(let i=0;i<6;i++) put('box',0,.15*(6-i),5.6+i*.42,7.7,.30*(6-i),.65,ledge,'wall');
   block(0,6.45,8,3.1);
-  buildPavilion(THREE,root,{put,block,pillars,face,figure,friezeCourse,materials});
+  const nandi=buildPavilion(THREE,root,{put,block,pillars,face,figure,friezeCourse,materials});
+  buildVimanaCrown(THREE,root,0,crownBase,-25,materials,nandi);
   // The gate has two solid side masses and an open axial passage.
   function gopuram(x,z,tiers) {
     for(const s of [-1,1]){
@@ -300,23 +288,8 @@ export function buildArchitecture(THREE, scene) {
     block(x,z,w+1.1,w+2.8);
   }
   subsidiary(-29,-35,8.5);subsidiary(31,-33,7.1);subsidiary(31,19,7.6);
-  function enclosureWall(x,z,width,depth,height) {
-    put('box',x,height/2,z,width,height,depth,sandstone,'wall');
-    put('box',x,.25,z,width+.25,.5,depth+.25,shadow);
-    put('box',x,height+.12,z,width+.22,.24,depth+.22,light);
-    block(x,z,width+.25,depth+.25);
-  }
-
-  // The first enclosed court connects the two gopurams.
-  for (const side of [-1,1]) {
-    enclosureWall(side*48,74,.85,36,3.4);
-    enclosureWall(side*28.2,92,39.6,.85,3.4);
-    for (let x=11;x<47;x+=3) {
-      put('box',side*x,3.75,92,.85,.7,1.05,ledge);
-    }
-  }
-  gopuram(0,92,5); // Keralantakan Tiruvasal.
-
+  buildOuterWalls(put,block);
+  buildKeralantakan(THREE,root,{materials,block,put});
   buildMaratha(THREE,root,block,materials);
   for(const {form,mat,matrices,colors} of batches.values()){
     if (form === 'box') {

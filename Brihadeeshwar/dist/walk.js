@@ -1,3 +1,4 @@
+import {courts,withinWorld,locationName} from './precincts.js';
 import {pavilionHeight} from './nandi.js';
 import * as T from './vendor/three.module.min.js';
 import {buildArchitecture} from './architecture.js';
@@ -6,14 +7,17 @@ import {buildEnvironment} from './environment.js';
 const el=id=>document.getElementById(id);
 const canvas=el('world'), panel=el('panel');
 const views=[
-  {name:'Maratha entrance',x:0,z:124.9,yaw:0,pitch:.253},
-  {name:'Keralantakan Tiruvasal',x:0,z:100,yaw:0,pitch:.32},
+  {name:'Maratha entrance',x:0,z:136.9,yaw:0,pitch:.253},
+  {name:'Keralantakan east',x:0,z:114.9,yaw:0,pitch:.318},
   {name:'Outer courtyard',x:12,z:77,yaw:-.5,pitch:.22},
   {name:'Rajarajan Tiruvasal',x:0,z:65,yaw:0,pitch:.25},
   {name:'Eastern courtyard',x:14,z:42,yaw:-.23,pitch:.32},
   {name:'Nandi pavilion',x:-6.35,z:18.66,yaw:2.04,pitch:.16},
   {name:'North cloister',x:40,z:-8,yaw:-1.17,pitch:.43},
   {name:'Behind the vimana',x:-24,z:-50,yaw:2.38,pitch:.51},
+  {name:'Keralantakan west',x:0,z:61.4,yaw:Math.PI,pitch:.338},
+  {name:'Outer rampart',x:65.5,z:69,yaw:-.1,pitch:.04},
+  {name:'Vimana crown',x:-29,z:79,yaw:.272,pitch:.405,lens:6.5},
 ];
 function start(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -36,47 +40,66 @@ function start(){
   const player=new T.Object3D(),keys=new Set(),stick={x:0,y:0};
   let yaw,pitch,last=0,frameTime=0,frameCount=0;
   let pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.65);
+  let lens=0;
   function resize(){
     dirty=true;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
     camera.aspect=canvas.clientWidth/canvas.clientHeight;
     // Preserve enough horizontal view for the full row of niches in portrait.
-    camera.fov=T.MathUtils.clamp(2*Math.atan(.339/camera.aspect)*180/Math.PI,63,79);
+    camera.fov=lens ? Math.max(lens,5.4/camera.aspect) : T.MathUtils.clamp(2*Math.atan(.339/camera.aspect)*180/Math.PI,63,79);
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas);resize();
-  function teleport(v){dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
-  teleport(location.hash==='#nandi' ? views[5] : views[0]);
+  function teleport(v){
+    if(lens!==(v.lens||0)){lens=v.lens||0;resize();}
+    dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
+  const stops={'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9};
+  const followLink=()=>teleport(views[stops[location.hash] ?? 0]);
+  followLink();
+  window.addEventListener('hashchange',followLink);
   function stopWalking(){keys.clear();stick.x=stick.y=0;el('knob').style.transform='';}
   window.addEventListener('blur',stopWalking);document.addEventListener('visibilitychange',()=>{last=0;stopWalking();});
   function plan(){
-    const c=el('plan'),ctx=c.getContext('2d'),sx=z=>14+(128-z)*1.95,sy=x=>115-x*1.8;
-    ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#877e65';ctx.lineWidth=2;ctx.strokeRect(sx(56),sy(48),sx(-57)-sx(56),sy(-48)-sy(48));
+    const c=el('plan'),ctx=c.getContext('2d');
+    const sx=z=>17+(140-z)*1.64,sy=x=>115-x*1.41;
+    ctx.clearRect(0,0,c.width,c.height);
     ctx.fillStyle='#a99b7e';
-    for(const o of obstacles){ctx.fillRect(sx(o.maxZ),sy(o.maxX),Math.max(1,(o.maxZ-o.minZ)*2.02),Math.max(1,(o.maxX-o.minX)*1.8));}
+    for(const o of obstacles){
+      ctx.fillRect(sx(o.maxZ),sy(o.maxX),Math.max(1,sx(o.minZ)-sx(o.maxZ)),Math.max(1,sy(o.minX)-sy(o.maxX)));
+    }
+    ctx.lineWidth=1.8;ctx.strokeStyle='#6c604d';
+    for(const {halfWidth:w,west,east,portal} of courts){
+      ctx.beginPath();
+      for(const [z,x] of [[east,portal],[east,w],[west,w],[west,-w],[east,-w],[east,-portal]]){
+        ctx.lineTo(sx(z),sy(x));
+      }
+      ctx.stroke();
+    }
     // Numbered gates correspond to the supplied visitor map.
     ctx.font='bold 12px sans-serif';
-    for(const [number,z] of [[1,108],[2,92],[3,56]]){
+    for(const [number,z] of courts.map((c,i)=>[i+1,c.east])){
       ctx.fillStyle='#594d36';ctx.beginPath();ctx.arc(sx(z),sy(0),9,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(String(number),sx(z),sy(0)+4);
     }
     ctx.textAlign='start';
-    ctx.fillStyle='#312e23';ctx.font='14px sans-serif';ctx.fillText('E',5,120);ctx.fillText('W',376,120);
+    ctx.fillStyle='#312e23';ctx.font='14px sans-serif';ctx.fillText('E',5,120);ctx.fillText('W',384,120);
     ctx.fillStyle='#9b4323';ctx.strokeStyle='white';ctx.beginPath();ctx.arc(sx(player.position.z),sy(player.position.x),5,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
   function showPanel(map){document.exitPointerLock?.();stopWalking();el('directions').hidden=map;el('mapView').hidden=!map;if(map)plan();panel.showModal();}
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
   panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
-  for(const v of views){const button=document.createElement('button');button.textContent=v.name;button.onclick=()=>{teleport(v);panel.close();canvas.focus();};el('locations').append(button);}
+  const mapOrder=[0,1,8,2,3,4,5,6,7,10,9];
+  for(const i of mapOrder){const v=views[i];const button=document.createElement('button');button.textContent=v.name;button.onclick=()=>{teleport(v);panel.close();canvas.focus();};el('locations').append(button);}
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL']);
   window.addEventListener('keydown',e=>{if(panel.open||e.ctrlKey||e.metaKey||e.altKey||!valid.has(e.code))return;e.preventDefault();keys.add(e.code);el('hint').style.opacity=0;});
   window.addEventListener('keyup',e=>keys.delete(e.code));
   let look=null;
   function turn(dx,dy){
     dirty=true;
-    yaw+=dx*.0025;
-    pitch=T.MathUtils.clamp(pitch-dy*.0025,-1.35,1.45);
+    const speed=lens ? .00034 : .0025;
+    yaw+=dx*speed;
+    pitch=T.MathUtils.clamp(pitch-dy*speed,-1.35,1.45);
   }
   canvas.onpointerdown=e=>{
     if(e.button!==0)return;
@@ -114,8 +137,7 @@ function start(){
   pad.onpointermove=e=>{if(touch===e.pointerId)movePad(e);};pad.onlostpointercapture=()=>{touch=null;stick.x=stick.y=0;el('knob').style.transform='';};
   function occupied(x,z,padding){return obstacles.some(o=>x>o.minX-padding&&x<o.maxX+padding&&z>o.minZ-padding&&z<o.maxZ+padding);}
   function allowed(x,z){
-    const halfWidth=z>92.6?11.3:47.3;
-    return Math.abs(x)<halfWidth&&z<127.3&&z>-57&&!occupied(x,z,.29);
+    return withinWorld(x,z)&&!occupied(x,z,.29);
   }
   const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)));
   function update(dt){
@@ -129,8 +151,9 @@ function start(){
     if(allowed(p.x,p.z+vz*dt*3.7))p.z+=vz*dt*3.7;
     const walking=p.x!==oldX||p.z!==oldZ;
     if(walking){
+      if(lens){lens=0;resize();}
       const diff=Math.atan2(vx,vz)-player.rotation.y;player.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*13);
-      const name=p.z>104?'Maratha entrance':p.z>87?'Keralantakan Tiruvasal':p.z>62?'Outer courtyard':p.z>51?'Rajarajan Tiruvasal':Math.abs(p.x)<15&&p.z>13&&p.z<31?'Nandi pavilion':p.z<-40?'Behind the vimana':Math.abs(p.x)>35?(p.x>0?'North cloister':'South cloister'):p.z<0?'Main shrine':'Eastern courtyard';
+      const name=locationName(p.x,p.z);
       if(el('landmark').textContent!==name)el('landmark').textContent=name;
     }
     camera.position.set(p.x,1.7+pavilionHeight(p.x,p.z),p.z);

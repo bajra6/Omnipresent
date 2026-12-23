@@ -234,6 +234,7 @@ function sculpture(T,group,rock,put){
   const daylight=new T.PointLight(0xe3f1ff,21,6.4,2);
   daylight.position.set(3.45,3.08,-2.84);
   group.add(bounce,daylight);
+  return geometry;
 }
 
 export function buildPavilion(T,root,{put,block,pillars,face,figure,friezeCourse,materials}){
@@ -264,7 +265,7 @@ export function buildPavilion(T,root,{put,block,pillars,face,figure,friezeCourse
   bull.position.set(0,deck+.262,z);
   root.add(bull);
   materials.fabric=new T.MeshStandardMaterial({roughness:.82});
-  sculpture(T,bull,materials.trim,put);
+  const monolith=sculpture(T,bull,materials.trim,put);
   block(0,z-.22,3.85,7.08);
   const bronze='#ac7840';
   for(let side=0;side<4;side++){
@@ -323,4 +324,5 @@ export function buildPavilion(T,root,{put,block,pillars,face,figure,friezeCourse
   root.add(board);
   box(0,roof-.54,5,2.24,.54,.082,grey);
   for(const s of [-1,1])box(s*.76,roof-.18,5,.024,.36,.024,grey);
+  return monolith;
 }
