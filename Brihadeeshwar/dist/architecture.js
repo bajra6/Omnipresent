@@ -1,5 +1,6 @@
 import {buildOuterWalls} from './precincts.js';
 import {buildKeralantakan,buildVimanaCrown} from './keralantakan.js';
+import {buildRajarajan} from './rajarajan.js';
 import {buildMaratha} from './maratha.js';
 import {buildPavilion} from './nandi.js';
 import { stoneMaterial, reliefPanels, masonry } from './surfaces.js';
@@ -229,35 +230,7 @@ export function buildArchitecture(THREE, scene) {
   block(0,6.45,8,3.1);
   const nandi=buildPavilion(THREE,root,{put,block,pillars,face,figure,friezeCourse,materials});
   buildVimanaCrown(THREE,root,0,crownBase,-25,materials,nandi);
-  // The gate has two solid side masses and an open axial passage.
-  function gopuram(x,z,tiers) {
-    for(const s of [-1,1]){
-      const xx=x+s*5.12;
-      let y=plinth(xx,z,0,5.5,6.6,.85);
-      wallStorey(xx,z,y,5.4,6.3,4.7,true);
-      block(xx,z,6.65,7.75);
-    }
-    let y=courses(x,z,6.9,16.4,7.7,[[.64,.75,ledge],[.40,.47,light,'slope']]);
-    friezeCourse(x,z,7.22,17.15,8.45,.61,'lions');
-    for(let k=0;k<tiers;k++) {
-      const w=15.8-k*1.8,d=7.2-k*.84,h=2.43-.16*k;
-      y=courses(x,z,y,w,d,[[h*.63,0,ochre,'box','wall'],[h*.12,.3,shadow],[h*.17,.67,light,'slope'],[h*.08,.54,ledge]]);
-      friezeCourse(x,z,y-h*.045,w+.55,d+.55,.10*h,'lotus');
-      for(const side of [0,1,2,3]){
-        const f=face(x,z,side*pi/2,(side%2?w:d)/2);
-        const n=side%2?2:Math.max(3,7-k);
-        for(let j=0;j<n;j++){
-          const u=((j+.5)/n-.5)*(side%2?d:w);
-          figure(f,u,y-h+.13,Math.min(.63,h*.27));
-          rooftopShrine(f,u,y-.04,Math.min(1.24,(side%2?d:w)/n*.73),j===0);
-        }
-      }
-    }
-    put('barrel',x,y+.72,z,8.55,2.83,3.78,light);
-    for(let k=-3;k<=3;k++) put('pot',x+k*1.12,y+1.80,z,.42,.71,.42,brass,'metal');
-  }
-  // Gate order follows the supplied illustrated plan. Spacing is approximate.
-  gopuram(0,56,3); // Rajarajan Tiruvasal opens into the main courtyard.
+  buildRajarajan(THREE,root,{put,block,materials});
   // Cloister walls and the rhythms of their sheltered colonnades.
   for(const s of [-1,1]){
     put('box',s*48,1.95,-.7,.75,3.9,114,sandstone,'wall');

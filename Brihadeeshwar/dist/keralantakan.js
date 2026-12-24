@@ -14,7 +14,7 @@ const bell=(value,width)=>Math.exp(-((value/width)**2));
 
 // The photograph provides UVs and fine relief. The architectural profile,
 // setbacks and projecting pavilions are in world units, independent of view.
-function atelier(T,root){
+export function atelier(T,root){
   function add(parent,g,m,x=0,y=0,z=0){
     const mesh=new T.Mesh(g,m);
     mesh.position.set(x,y,z);

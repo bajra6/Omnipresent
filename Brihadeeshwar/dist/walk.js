@@ -10,7 +10,7 @@ const views=[
   {name:'Maratha entrance',x:0,z:136.9,yaw:0,pitch:.253},
   {name:'Keralantakan east',x:0,z:114.9,yaw:0,pitch:.318},
   {name:'Outer courtyard',x:12,z:77,yaw:-.5,pitch:.22},
-  {name:'Rajarajan Tiruvasal',x:0,z:65,yaw:0,pitch:.25},
+  {name:'Rajarajan east',x:0,z:80.2,yaw:0,pitch:.357,frameGate:true},
   {name:'Eastern courtyard',x:14,z:42,yaw:-.23,pitch:.32},
   {name:'Nandi pavilion',x:-6.35,z:18.66,yaw:2.04,pitch:.16},
   {name:'North cloister',x:40,z:-8,yaw:-1.17,pitch:.43},
@@ -18,6 +18,10 @@ const views=[
   {name:'Keralantakan west',x:0,z:61.4,yaw:Math.PI,pitch:.338},
   {name:'Outer rampart',x:65.5,z:69,yaw:-.1,pitch:.04},
   {name:'Vimana crown',x:-29,z:79,yaw:.272,pitch:.405,lens:6.5},
+  {name:'Rajarajan west',x:0,z:31.7,yaw:Math.PI,pitch:.357,frameGate:true},
+  {name:'Rajarajan south',x:-22,z:43,yaw:2.105,pitch:.344},
+  {name:'Rajarajan north',x:22,z:69,yaw:-1.037,pitch:.344},
+  {name:'Rajarajan guardians',x:-3.38,z:67.6,yaw:-.323,pitch:.52},
 ];
 function start(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -40,7 +44,7 @@ function start(){
   const player=new T.Object3D(),keys=new Set(),stick={x:0,y:0};
   let yaw,pitch,last=0,frameTime=0,frameCount=0;
   let pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.65);
-  let lens=0;
+  let lens=0,frameGate=false;
   function resize(){
     dirty=true;
     renderer.setPixelRatio(pixelRatio);
@@ -48,13 +52,19 @@ function start(){
     camera.aspect=canvas.clientWidth/canvas.clientHeight;
     // Preserve enough horizontal view for the full row of niches in portrait.
     camera.fov=lens ? Math.max(lens,5.4/camera.aspect) : T.MathUtils.clamp(2*Math.atan(.339/camera.aspect)*180/Math.PI,63,79);
+    if(frameGate){
+      // Fit the full plinth on narrow displays until the visitor moves.
+      const fit=2*Math.atan(.69/camera.aspect)*180/Math.PI;
+      camera.fov=Math.max(camera.fov,Math.min(115,fit));
+    }
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas);resize();
   function teleport(v){
-    if(lens!==(v.lens||0)){lens=v.lens||0;resize();}
+    if(lens!==(v.lens||0)||frameGate!==!!v.frameGate){lens=v.lens||0;frameGate=!!v.frameGate;resize();}
     dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
-  const stops={'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9};
+  const stops={'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
+    '#rajarajan':3,'#rajarajan-east':3,'#rajarajan-west':11,'#rajarajan-south':12,'#rajarajan-north':13,'#rajarajan-guardians':14};
   const followLink=()=>teleport(views[stops[location.hash] ?? 0]);
   followLink();
   window.addEventListener('hashchange',followLink);
@@ -89,7 +99,7 @@ function start(){
   function showPanel(map){document.exitPointerLock?.();stopWalking();el('directions').hidden=map;el('mapView').hidden=!map;if(map)plan();panel.showModal();}
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
   panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
-  const mapOrder=[0,1,8,2,3,4,5,6,7,10,9];
+  const mapOrder=[0,1,8,2,3,11,12,13,14,4,5,6,7,10,9];
   for(const i of mapOrder){const v=views[i];const button=document.createElement('button');button.textContent=v.name;button.onclick=()=>{teleport(v);panel.close();canvas.focus();};el('locations').append(button);}
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL']);
   window.addEventListener('keydown',e=>{if(panel.open||e.ctrlKey||e.metaKey||e.altKey||!valid.has(e.code))return;e.preventDefault();keys.add(e.code);el('hint').style.opacity=0;});
@@ -151,7 +161,7 @@ function start(){
     if(allowed(p.x,p.z+vz*dt*3.7))p.z+=vz*dt*3.7;
     const walking=p.x!==oldX||p.z!==oldZ;
     if(walking){
-      if(lens){lens=0;resize();}
+      if(lens||frameGate){lens=0;frameGate=false;resize();}
       const diff=Math.atan2(vx,vz)-player.rotation.y;player.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*13);
       const name=locationName(p.x,p.z);
       if(el('landmark').textContent!==name)el('landmark').textContent=name;
