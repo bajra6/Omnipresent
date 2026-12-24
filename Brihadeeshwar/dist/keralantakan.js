@@ -1,3 +1,4 @@
+import {ashlar,buildEnds} from './gate-stone.js';
 import {courts} from './precincts.js';
 
 const {sin,cos,PI,abs,max,min,pow}=Math;
@@ -87,6 +88,52 @@ function dormer(A,parent,mat,x,y,z,width,height,patch){
   });
 }
 
+// Ashlar between the base pilasters. Select uninterrupted granite from
+// the elevation, keeping visitors and the garden railing out of the wall.
+function graniteBays(A,gate,s,footing,box){
+  const end=A.group(gate,0,0,0,s*PI/2);
+  const shaft=[-4.474,-3.84,-2.48,-1.33,1.33,2.48,3.84,4.474];
+  for(let i=1;i<shaft.length;i++){
+    if(i===4)continue;
+    const l=shaft[i-1],r=shaft[i];
+    const left=i%2?214:-276;
+    A.surface(end,footing,12,25,(u,v)=>{
+      const x=mix(l,r,u);
+      const ledge=.087*bell(v-.055,.045)+.078*bell(v-.882,.063);
+      return [x,4.14+3.09*v,11.337+ledge,...westUV(left+u*33,mix(644,566,v))];
+    });
+    if(i===7)continue;
+    for(const [height,w,h,d] of [[4.278,.413,.13,.415],[4.391,.343,.09,.362],
+      [6.847,.396,.109,.351],[7.017,.501,.119,.43],[7.385,.65,.123,.581]]){
+      box(s*11.417,height,r,d,h,w,boxColor);
+    }
+  }
+  for(const d of [-1,1]){
+    // Carry the pronounced roll of the plinth around both ends.
+    A.surface(end,footing,32,36,(u,v)=>{
+      const y=1.83+2.276*v;
+      const z=profile([[1.83,12.237],[1.93,12.242],[1.955,11.982],[2.403,11.98],
+        [2.462,12.054],[2.673,12.046],[2.705,11.848],[2.991,11.848],
+        [3.03,11.676],[3.438,11.776],[3.68,11.662],[4.106,11.612]],y)
+        +.152*bell(y-3.64,.129);
+      return [d*mix(.014,4.697,u),y,z,...westUV(d*mix(167,356,u),mix(752,662,v))];
+    });
+    A.surface(end,footing,37,14,(u,v)=>[d*mix(.015,4.976,u),v*1.747,12.143,
+      ...westUV(207+u*174,mix(801,757,v))]);
+    const f=A.group(gate,0,0,0,d<0?PI:0);
+    for(const [lo,hi] of [[2.053,4.63],[5.688,8.44],[8.44,11.29]]){
+      const left=lo<3?178:lo<7?-275:210;
+      A.surface(f,footing,32,23,(u,v)=>[
+        s*mix(lo,hi,u),4.148+3.118*v,4.497+.063*bell(v-.053,.029),
+        ...westUV(left+u*57,mix(641,561,v))]);
+    }
+    for(let j=0;j<2;j++){
+      A.surface(f,footing,37,14,(u,v)=>[
+        s*(2.054+5.03*(j+u)),v*1.734,5.012,...westUV(206+(j?1-u:u)*181,mix(799,758,v))]);
+    }
+  }
+}
+
 export function buildKeralantakan(T,root,{materials,block,put}){
   const z=courts[1].east;
   const A=atelier(T,root),gate=A.group(root,0,0,z);
@@ -95,10 +142,10 @@ export function buildKeralantakan(T,root,{materials,block,put}){
   const east=A.photo('keralantakan-east',0xc7d1d7,.022);
   const niches=A.photo('keralantakan-sides',0xb5a597,.024);
   niches.emissive.set(0x47413c);
-  const footing=west.clone();footing.emissive.set(0x302b29);footing.color.set(0xbdafa2);
+  const footing=west.clone();footing.emissive.set(0x362d28);footing.color.set(0xbdb2ad);
   const granite=materials.trim.clone();granite.color.set(0xc5a480);
   const dark=new T.MeshStandardMaterial({color:0x28201b,roughness:.91});
-  const box=(x,y,d,w,h,l,color=boxColor,material='trim')=>put('box',x,y,z+d,w,h,l,color,material);
+  const box=ashlar(T,gate,materials,put,z,boxColor);
   const reliefScale=matchMedia('(pointer:coarse)').matches? .66 : 1;
   const segment=n=>Math.ceil(n*reliefScale);
   const faces=[A.group(gate),A.group(gate,0,0,0,PI)];
@@ -167,6 +214,7 @@ export function buildKeralantakan(T,root,{materials,block,put}){
       box(s*1.855,7.32,dz,.65,.29,.73,boxColor);
       box(s*1.89,3.44,dz,.32,6.88,.475,'#a08367');
     }
+    graniteBays(A,gate,s,footing,box);
     const shrine=A.group(gate,s*11.4,4.06,0,s*PI/2);
     shrine.name=s<0?'South - Dakshinamurti':'North - Brahma';
     box(s*11.45,5.66,0,.45,3.19,1.91,boxColor);
@@ -194,6 +242,7 @@ export function buildKeralantakan(T,root,{materials,block,put}){
 
   // Five setbacks traced from the elevation. Rows are ordered bottom up.
   // Control points give image-space half width and depth of the roof eaves.
+  const profiles=[];
   const stories=[
     [513,398,4.54,[[0,355],[.54,352],[.68,333],[.79,306],[1,299]]],
     [398,319,3.99,[[0,296],[.3,279],[.44,249],[.78,238],[1,232]]],
@@ -243,7 +292,7 @@ export function buildKeralantakan(T,root,{materials,block,put}){
         const pavilion=.24*bell(a-.714,.114);
         const detail=.048*cos(a*PI*12)*sin(v*PI)**2*min(1,a*8);
         const front=setback(v)+centre+pavilion+detail;
-        const uv=firstEast?westUV((2*u-1)*112,532-15*v):westUV((2*u-1)*profile(stops,v),mix(bottom,top,v));
+        const uv=westUV((2*u-1)*profile(stops,v),mix(bottom,top,v));
         return [x,altitude(bottom)+v*h,front,...uv];
       };
       A.surface(f,material,segment(202-level*17),segment(level?38:68),elev);
@@ -252,45 +301,16 @@ export function buildKeralantakan(T,root,{materials,block,put}){
         const p=elev(u,v);p[2]=mix(depth-.84,p[2],v?1-t:t);return p;
       });
     }
-    for(const s of [-1,1]){
-      // Side walls are stepped to the same profile as the two frontages.
-      A.surface(gate,granite,56,26,(u,v)=>{
-        const a=(1-2*u)*s,d=setback(v)+.028;
-        const X=half(v)+.075*bell(a,.3);
-        return [X*s,altitude(bottom)+v*h,d*a,d*a/3,v*h/3];
-      });
-      const side=A.group(gate,s*core,altitude(bottom),0,s*PI/2);
-      // The side cornices return into the roof at each receding floor.
-      const count=level<2?3:1;
-      for(const k of [0,.14,.53,.94]){
-        box(s*(half(k)-.095),altitude(bottom)+k*h,.0,.46,.105,2*setback(k)+.042,k<.2?ledge:boxColor);
-      }
-      const row=A.group(side,0,h*.08,half(.08)-core+.188);
-      A.surface(row,west,70,7,(u,v)=>[(2*u-1)*depth,v*.253,0,
-        ...westUV(mix(-153,153,u),mix(532,518,v))]);
-      for(let i=0;i<count;i++){
-        const along=(i-(count-1)*.5)*depth*.63;
-        const w=level<2?1.66:1.42;
-        const dz=half(.51)-core;
-        box(s*(half(.44)+.042),altitude(bottom)+h*.345,along,.4,h*.67,w*.71,boxColor);
-        box(s*(half(.49)+.049),altitude(bottom)+h*.63,along,.57,.16,w*.94,ledge);
-        for(const sign of [-1,1]){
-          box(s*(half(.47)+.26),altitude(bottom)+h*.374,along+sign*w*.299,.18,h*.46,.164,ledge);
-          box(s*(half(.47)+.26),altitude(bottom)+h*.55,along+sign*w*.299,.27,.12,.23,boxColor);
-        }
-        const niche=A.group(side,-s*along,h*.17,half(.44)-core+.25);
-        A.surface(niche,west,22,24,(u,v)=>[(u-.5)*w*.514,h*.426*v,.046*sin(u*PI),
-          (417+35*u)/1320,(390-36*v)/880]);
-        dormer(A,side,west,along,h*.585,dz+.15,w,w*.86,[394,307,478,400]);
-      }
-    }
+    profiles.push({lo:altitude(bottom),hi:altitude(top),half,setback,core});
   }
+  buildEnds(T,A,gate,granite,profiles);
   buildRoof(T,A,gate,faces,west,granite,box,put,z);
   garden(T,A,gate,box,put,z,block);
+  box.finish();
 }
 
 function buildRoof(T,A,gate,faces,west,granite,box,put,z){
-  // The central kirtimukha occupies the break between the six ridge pots.
+  // The raised central mask overlaps the middle of the seven ridge pots.
   // Small flanking kudus sit below the crest on each face.
   const roofY=altitude(160);
   const roofPatch=(u,v)=>westUV(mix(-141,141,u),mix(153,102,v));
@@ -308,7 +328,7 @@ function buildRoof(T,A,gate,faces,west,granite,box,put,z){
       A.surface(pavilion,west,28,26,(u,v)=>{
         const w=2.66*(v<.68?1:Math.sqrt(max(0,1-((v-.68)/.32)**2)));
         const d=.56+.19*cos((u-.5)*PI)+.14*bell(v-.65,.05);
-        return [(u-.5)*w,v*2.7,d,(327+(u-.5)*w*21)/1320,(503-v*76)/880];
+        return [(u-.5)*w,v*2.7,d,(325+(u-.5)*w*19)/1320,(501-v*74)/880];
       });
       dormer(A,f,west,side*3.02,roofY-.12,2.22,1.16,1.03,small);
     }
@@ -329,7 +349,6 @@ function buildRoof(T,A,gate,faces,west,granite,box,put,z){
       const a=(u-.5)*PI;
       return [2.14*pow(abs(sin(a)),1.08)*Math.sign(a),3.35*cos(a)*v+.1,.02+.13*cos(3*a),...roofPatch(u,v)];
     });
-    dormer(A,end,west,0,-.17,.17,4.19,3.76,big);
     // Swept wing tips and lobes on the two gable ends.
     for(const dir of [-1,1]){
       const wing=A.group(end,dir*1.72,.16,.03);
@@ -350,7 +369,7 @@ function buildRoof(T,A,gate,faces,west,granite,box,put,z){
   box(0,roofY+3.98,0,10.63,.13,.33,ledge);
   const pot=new T.MeshStandardMaterial({color:0xc48f5b,roughness:.71});
   const tip=new T.MeshStandardMaterial({color:0x493828,roughness:.58});
-  for(const x of [-3.92,-2.64,-1.32,1.32,2.64,3.92]){
+  for(const x of [-3.92,-2.64,-1.32,0,1.32,2.64,3.92]){
     A.lathe(gate,pot,[[.18,0],[.23,.05],[.27,.13],[.32,.22],[.318,.29],[.275,.36],[.18,.425],[.13,.45],[.16,.49],[0,.49]],x,roofY+4.017,0).scale.set(1.14,1.39,1.14);
     A.lathe(gate,tip,[[.105,0],[.102,.058],[.055,.103],[0,.163]],x,roofY+4.68,0,16).scale.setScalar(1.29);
   }

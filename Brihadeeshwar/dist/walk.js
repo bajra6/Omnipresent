@@ -19,9 +19,11 @@ const views=[
   {name:'Outer rampart',x:65.5,z:69,yaw:-.1,pitch:.04},
   {name:'Vimana crown',x:-29,z:79,yaw:.272,pitch:.405,lens:6.5},
   {name:'Rajarajan west',x:0,z:31.7,yaw:Math.PI,pitch:.357,frameGate:true},
-  {name:'Rajarajan south',x:-22,z:43,yaw:2.105,pitch:.344},
-  {name:'Rajarajan north',x:22,z:69,yaw:-1.037,pitch:.344},
+  {name:'Rajarajan south',x:-31,z:35.5,yaw:2.154,pitch:.254,lens:43},
+  {name:'Rajarajan north',x:31,z:76.5,yaw:-.987,pitch:.254,lens:43},
   {name:'Rajarajan guardians',x:-3.38,z:67.6,yaw:-.323,pitch:.52},
+  {name:'Keralantakan south',x:-33,z:63,yaw:2.172,pitch:.286,lens:46},
+  {name:'Keralantakan north',x:33,z:109,yaw:-.969,pitch:.286,lens:46},
 ];
 function start(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -51,7 +53,7 @@ function start(){
     renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
     camera.aspect=canvas.clientWidth/canvas.clientHeight;
     // Preserve enough horizontal view for the full row of niches in portrait.
-    camera.fov=lens ? Math.max(lens,5.4/camera.aspect) : T.MathUtils.clamp(2*Math.atan(.339/camera.aspect)*180/Math.PI,63,79);
+    camera.fov=lens ? Math.min(109,Math.max(lens,(lens<10?5.4:lens*.947)/camera.aspect)) : T.MathUtils.clamp(2*Math.atan(.339/camera.aspect)*180/Math.PI,63,79);
     if(frameGate){
       // Fit the full plinth on narrow displays until the visitor moves.
       const fit=2*Math.atan(.69/camera.aspect)*180/Math.PI;
@@ -64,7 +66,8 @@ function start(){
     if(lens!==(v.lens||0)||frameGate!==!!v.frameGate){lens=v.lens||0;frameGate=!!v.frameGate;resize();}
     dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
   const stops={'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
-    '#rajarajan':3,'#rajarajan-east':3,'#rajarajan-west':11,'#rajarajan-south':12,'#rajarajan-north':13,'#rajarajan-guardians':14};
+    '#rajarajan':3,'#rajarajan-east':3,'#rajarajan-west':11,'#rajarajan-south':12,'#rajarajan-north':13,'#rajarajan-guardians':14,
+    '#keralantakan-south':15,'#keralantakan-north':16};
   const followLink=()=>teleport(views[stops[location.hash] ?? 0]);
   followLink();
   window.addEventListener('hashchange',followLink);
@@ -99,7 +102,7 @@ function start(){
   function showPanel(map){document.exitPointerLock?.();stopWalking();el('directions').hidden=map;el('mapView').hidden=!map;if(map)plan();panel.showModal();}
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
   panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
-  const mapOrder=[0,1,8,2,3,11,12,13,14,4,5,6,7,10,9];
+  const mapOrder=[0,1,8,15,16,2,3,11,12,13,14,4,5,6,7,10,9];
   for(const i of mapOrder){const v=views[i];const button=document.createElement('button');button.textContent=v.name;button.onclick=()=>{teleport(v);panel.close();canvas.focus();};el('locations').append(button);}
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL']);
   window.addEventListener('keydown',e=>{if(panel.open||e.ctrlKey||e.metaKey||e.altKey||!valid.has(e.code))return;e.preventDefault();keys.add(e.code);el('hint').style.opacity=0;});
@@ -107,7 +110,7 @@ function start(){
   let look=null;
   function turn(dx,dy){
     dirty=true;
-    const speed=lens ? .00034 : .0025;
+    const speed=lens ? .0025*Math.max(.136,lens/63) : .0025;
     yaw+=dx*speed;
     pitch=T.MathUtils.clamp(pitch-dy*speed,-1.35,1.45);
   }

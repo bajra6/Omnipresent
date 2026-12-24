@@ -1,7 +1,9 @@
+import {ashlar,buildEnds,reliefBatch,torana} from './gate-stone.js';
 import {courts} from './precincts.js';
 import {atelier} from './keralantakan.js';
 
 const {PI,sin,cos,abs}=Math;
+const clamp=t=>Math.max(0,Math.min(t,1));
 const mix=(a,b,t)=>a+(b-a)*t;
 
 // Coordinates refer to the two full elevations at half resolution. Rectify
@@ -49,6 +51,64 @@ const keepers=[
    ]}
 ];
 
+// Distance to the traced silhouette, in pixels of the individual crop.
+// Rounding stops at the nearest contour, so the voids below each raised
+// knee and between the arms are preserved even at an oblique angle.
+function insideDistance(x,y,outline){
+  let inside=false,d2=1e6;
+  for(let i=0,k=outline.length-1;i<outline.length;k=i++){
+    const [a,b]=outline[k],[c,d]=outline[i];
+    if((b>y)!==(d>y)&&x<a+(c-a)*(y-b)/(d-b))inside=!inside;
+    const dx=c-a,dy=d-b,t=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy));
+    d2=Math.min(d2,(x-a-dx*t)**2+(y-b-dy*t)**2);
+  }
+  return inside?Math.sqrt(d2):0;
+}
+
+function guardian(T,f,dir,stone){
+  const {origin:[ox,oy],base,center,outline,layers}=keepers[dir<0?0:1];
+  const x=px=>dir*5.92+(px-center)*.01105,y=py=>3.62+(base-py)*.01108;
+  const path=new T.Shape(outline.map(([px,py])=>new T.Vector2(x(px),y(py))));
+  const core=new T.ExtrudeGeometry(path,{depth:.505,bevelEnabled:true,
+    bevelSegments:5,bevelThickness:.157,bevelSize:.025,curveSegments:4});
+  const {position,uv}=core.attributes;
+  const tint=[];
+  for(let i=0;i<position.count;i++){
+    const a=position.getX(i),b=position.getY(i);
+    const fade=clamp((position.getZ(i)+.138)/.775);
+    const tone=i<core.groups[0].count?1:.18+.58*fade;
+    tint.push(tone,tone*.948,tone*.923);
+    if(i<core.groups[0].count){
+      uv.setXY(i,(ox+center+(a-dir*5.92)/.01105)/2400,1-(oy+base-(b-3.62)/.01108)/1720);
+    }else uv.setXY(i,uv.getX(i)*.574,uv.getY(i)*.574);
+  }
+  core.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+  const reveal=stone.clone();
+  reveal.vertexColors=true;
+  const carving=new T.Mesh(core,[f.m,reveal]);
+  carving.position.z=3.257;
+  carving.castShadow=carving.receiveShadow=true;
+  f.group.add(carving);
+  const dome=(d,r)=>sin(clamp(d/r)*PI/2);
+  f.relief.grid(105,179,(u,v)=>{
+    const px=mix(17,268,u),py=mix(base,9,v);
+    const distance=insideDistance(px,py,outline);
+    const roll=dome(distance,30);
+    let d=3.903;
+    if(distance>0){
+      d+=.024+.144*roll;
+      const [face,arm,knee]=layers;
+      d+=.063*dome(insideDistance(px,py,face),19);
+      d+=.079*dome(insideDistance(px,py,arm),17);
+      d+=.067*dome(insideDistance(px,py,knee),23);
+      // The lower hands and foot rest forward of the upper pair of arms.
+      d+=.036*roll*clamp((py-160)/105);
+    }
+    return [x(px),y(py),d,
+      (ox+px)/2400,(oy+py)/1720,.81+.19*roll,!!distance];
+  });
+}
+
 export function buildRajarajan(T,root,{put,block,materials}){
   const A=atelier(T,root),z=courts[2].east,gate=A.group(root,0,0,z);
   gate.name='Rajarajan Tiruvasal';
@@ -56,45 +116,26 @@ export function buildRajarajan(T,root,{put,block,materials}){
   const west=A.photo('rajarajan-west',0xe1d6cb,.014);
   const side=A.photo('rajarajan-side',0xe4d2bd,.013);
   const shrine=west.clone();
-  shrine.color.set(0xc4b6a3);
-  shrine.emissive.set(0x362e29);
+  shrine.color.set(0xdac5a9);
+  shrine.emissive.set(0x564943);
   const stone='#a58465',clay='#b59471',edge='#c6a883',dark='#785e47';
-  const box=(x,y,d,w,h,l,c=stone,m='trim')=>put('box',x,y,z+d,w,h,l,c,m);
+  const box=ashlar(T,gate,materials,put,z,stone);
   const jamb=2.02;
   const terra=materials.trim.clone();terra.color.set(0xd3ae82);
-  const reveal=materials.trim.clone();reveal.color.set(0x98734e);
   const faces=[{s:1,m:east,uv:eastUV},{s:-1,m:west,uv:westUV}];
   const courtyard={s:-1,m:shrine,uv:westUV};
-  const ends=[-1,1].map(s=>({s,m:side,uv:sideUV}));
-  for(const f of [...faces,...ends,courtyard]){
-    f.group=A.group(gate,0,0,0,f.m===side?f.s*PI/2:f.s===1?0:PI);
-    f.xyz=[];f.tex=[];f.index=[];
+  for(const f of [...faces,courtyard]){
+    f.group=A.group(gate,0,0,0,f.s===1?0:PI);
+    f.relief=reliefBatch(T,f.group,f.m,terra);
   }
 
-  // Flat picture faces never span a setback. The returns and undersides
-  // are solid, independently lit stone. Batch the plaques per elevation.
+  // Keep the panel returns recessed behind the projecting stone stiles.
   function plaque(f,x,y,d,w,h,rect){
-    const [l,t,r,b]=rect,i=f.xyz.length/3;
-    for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){
-      const [a,c]=f.uv(mix(l,r,u),mix(b,t,v));
-      f.xyz.push(x+w*(u-.5),y+h*v,d);
-      f.tex.push(a,1-c);
-    }
-    f.index.push(i,i+1,i+2,i,i+2,i+3);
-  }
-  // Cut a closed, bevelled outline in stone. Map only the front face to
-  // the sculpture. The cut edges use real scale granite grain.
-  function carving(f,points,project,texture,d,thickness,bevel=.018){
-    const path=new T.Shape(points.map(p=>new T.Vector2(...project(...p))));
-    const g=new T.ExtrudeGeometry(path,{depth:thickness,bevelEnabled:true,
-      bevelSegments:2,bevelThickness:bevel,bevelSize:bevel,curveSegments:5});
-    const {position:p,uv}=g.attributes;
-    for(let i=0;i<p.count;i++){
-      if(i<g.groups[0].count){
-        const [u,v]=texture(p.getX(i),p.getY(i));uv.setXY(i,u,1-v);
-      }else uv.setXY(i,uv.getX(i)*.54,uv.getY(i)*.54);
-    }
-    A.add(f.group,g,[f.m,reveal],0,0,d-thickness);
+    const [l,t,r,b]=rect;
+    f.relief.grid(Math.ceil(w*10),Math.ceil(h*11),(u,v)=>{
+      const a=clamp(Math.min(u*w,(1-u)*w,v*h,(1-v)*h)*16);
+      return [x+w*(u-.5),y+h*v,d+.029*a,...f.uv(mix(l,r,u),mix(b,t,v)),.72+.28*a];
+    });
   }
   // The massive granite piers are stepped solid courses like Keralantakan.
   // Keep a continuous jamb at the passage and leave both niches recessed.
@@ -134,10 +175,29 @@ export function buildRajarajan(T,root,{put,block,materials}){
         box(dir*(a+b)/2,(lo+hi)/2,3.88+(reach-3.88)/2,b-a,hi-lo,reach-3.88,c);
       }
     }
+    // The projecting courses change direction at each bay below the
+    // pilasters. Chamfer the upper edge of the large projecting course.
+    for(const [left,right,l,r] of (dir<0?
+      [[2.034,4.457,346,441],[7.382,10.423,82,215]]:
+      [[2.034,4.457,687,776],[7.382,10.423,912,1036]])){
+      faces[0].relief.shell(46,32,(u,v)=>{
+        const y=3.522+1.408*v;
+        const section=clamp((v-.175)*10)-clamp((v-.492)*6);
+        const roll=sin(PI*clamp(v*1.99));
+        const a=dir*mix(left,right,dir>0?u:1-u);
+        const breaks=clamp((abs(a)-9.119)*22)+clamp((3.29-abs(a))*14);
+        const bevel=.143*section+.054*roll+.123*clamp((v-.775)*19);
+        return [a,y,4.12+bevel+.113*breaks,...eastUV(mix(l,r,u),mix(675,608,v))];
+      },3.912);
+    }
     for(const s of [-1,1]){
       for(const a of s===1?[2.34,3.49,4.29,7.54,8.38,9.73,10.13]:[2.36,3.24,8.56,9.86]){
         const x=dir*a;
         box(x,6.59,s*3.976,.305,3.55,.279,clay);
+        if(s===1){
+          const u=a<5?(dir>0?742:391):(dir>0?944:174);
+          plaque(faces[0],x,5.22,4.119,.284,2.504,[u-6,509,u+6,593]);
+        }
         for(const [cy,w,h,l,c] of [[4.96,.458,.19,.358,edge],[5.13,.39,.15,.323,stone],
           [7.81,.398,.134,.35,stone],[7.97,.515,.19,.433,clay],[8.13,.64,.128,.458,edge],[8.31,.79,.2,.543,stone]]){
           box(x,cy,s*4.031,w,h,l,c);
@@ -147,12 +207,7 @@ export function buildRajarajan(T,root,{put,block,materials}){
     // Small outer devakoshthas at the same level as the gatekeepers.
     plaque(faces[0],dir*9.07,4.93,3.953,.87,2.68,dir<0?[96,526,135,629]:[977,523,1014,626]);
     for(const y of [4.92,7.63])box(dir*9.07,y,4.025,1.08,.139,.37,edge);
-    const keeper=keepers[dir<0?0:1];
-    const {origin:[ox,oy],base,center,outline,layers}=keeper;
-    const project=(px,py)=>[dir*5.92+(px-center)*.01105,3.62+(base-py)*.01108];
-    const tex=(x,y)=>[(ox+center+(x-dir*5.92)/.01105)/2400,(oy+base-(y-3.62)/.01108)/1720];
-    carving(faces[0],outline,project,tex,4.046,.824,.031);
-    for(const layer of layers)carving(faces[0],layer,project,tex,4.094,.079,.009);
+    guardian(T,faces[0],dir,terra);
     box(dir*5.92,3.624,3.86,2.866,.125,1.14,clay);
     // The west sub-shrines step out of the gate. Each opening is framed by
     // independent jambs, a lintel and a stone sill, with a recessed interior.
@@ -185,6 +240,19 @@ export function buildRajarajan(T,root,{put,block,materials}){
         const a=x+j*1.113;
         box(a,(lo+hi)/2,-d,1.09,hi-lo,.086,clay);
         box(a,hi-.1,-d-.058,1.146,.151,.158,stone);
+        box(a,(hi+lo)/2,-d-.109,.225,hi-lo,.154,clay);
+      }
+    }
+    for(const [lo,hi,depth,w] of [[.598,2.081,5.428,3.926],[2.91,4.71,5.229,3.731]]){
+      for(const j of [-1,1]){
+        const width=w*.5-.524,at=-x+j*(.524+width/2);
+        // Granite returns preserve the shadowed opening between the piers.
+        const rect=hi<3?(j<0?[153,472,182,508]:[232,472,259,506]):
+          (j<0?[154,389,181,437]:[227,392,254,437]);
+        plaque(courtyard,at,lo,depth,width,hi-lo,rect);
+        for(const yy of [lo+.16,hi-.18]){
+          box(-at,yy,-(depth+.036),.613,.112,.171,clay);
+        }
       }
     }
     plaque(courtyard,-x,5.057,5.572,4.374,.211,dir>0?[138,363,271,372]:[508,360,637,368]);
@@ -226,116 +294,108 @@ export function buildRajarajan(T,root,{put,block,materials}){
   put('arch',0,5.62,z+1.61,4.06,4.08,.49,iron,'metal');
   for(let j=-17;j<=17;j++){
     const x=j*.103,h=Math.sqrt(1.81**2-x*x);
-    box(x,5.62+h/2,1.61,j===0 ? .089 : .027,h,.045,iron,'metal');
+    box(x,5.62+h/2,1.61,j===0?.089:.027,h,.045,iron,'metal');
   }
   for(const dir of [-1,1])put('box',dir*.627,6.25,z+1.61,.074,1.81,.073,iron,'metal',0,-dir*PI/4);
 
 
-  // Continuous eaves, with the carved fascia on the vertical edge only.
+  // The lower kapota rolls out over a band of deeply shaded brackets.
   box(0,8.923,0,6.1,.45,8.75,stone);
-  for(const [y,w,h,l,c] of [[9.147,21.89,.13,9.13,dark],[9.32,22.24,.216,9.49,edge],
-    [9.656,22.08,.47,9.35,clay],[9.926,21.84,.098,9.18,edge]]){
-    box(0,y,0,w,h,l,c);
+  box(0,9.176,0,21.73,.139,8.962,dark);
+  box(0,9.467,0,21.76,.519,8.821,clay);
+  box(0,9.82,0,21.37,.257,8.485,stone);
+  for(const f of faces){
+    const [l,t,r,b]=f.s>0?[69,417,1043,456]:[85,261,688,284];
+    f.relief.shell(153,18,(u,v)=>{
+      const roll=sin(PI*(.19+.808*v));
+      const a=u*2-1;
+      const projection=.23*clamp((.411-abs(a))*20);
+      return [a*(10.697+.51*roll),9.172+.808*v,4.401+.399*roll+projection,
+        ...f.uv(mix(l,r,u),mix(b,t,v)),.68+.32*clamp(v*4)];
+    },4.098);
   }
-  for(const f of faces)plaque(f,0,9.397,4.688,21.98,.482,
-    f.s>0?[62,425,1044,451]:[76,265,694,282]);
-
-  // Each upper storey has a solid core and separate projecting bays.
-  // The dimensions of each photographic strip are constant along its width.
-  // The central openings have real setbacks and straight jambs.
+  // The original two photographs have different convergence and roll.
+  // Widths are in metres, with a separate pixel interval for each face.
+  // Each level has its own projecting hood, corners and recessed opening.
   const levels=[
-    {lo:9.97,hi:13.08,d:3.53,half:7.78,mid:2.98,
-     east:[564,43.2,292,411],west:[386,27.3,185,258],window:[.51,1.638]},
-    {lo:13.08,hi:15.95,d:2.79,half:5.86,mid:2.28,
-     east:[564,41.3,179,287],west:[385,26.1,114,182],window:[.463,1.31]},
+    {lo:9.948,hi:13.055,d:3.64,half:7.771,mid:2.98,
+     east:[564,43.2,289,416],west:[386,27.25,184,261],window:[.51,1.638],
+     figures:[[.986,.39],[2.415,.394],[3.791,.29],[4.499,.27],[5.782,.44],[6.865,.36],[7.478,.21]]},
+    {lo:13.025,hi:15.989,d:2.857,half:5.802,mid:2.28,
+     east:[564,41.3,177,289],west:[385,26.1,109,184],window:[.461,1.284],
+     figures:[[.94,.416],[1.867,.31],[2.483,.26],[3.43,.24],[4.185,.271],[5.043,.31],[5.527,.194]]},
     {lo:15.95,hi:17.16,d:2.165,half:5.55,mid:1.44,
-     east:[564,40,140,176],west:[385,26.3,86,110]}
+     east:[564,40,140,177],west:[385,26.3,86,109],
+     figures:[[1.57,.284],[2.436,.408],[3.678,.39],[4.436,.309],[5.174,.37]]}
   ];
-  function bay(f,x,bottom,w,h,front,back,rect){
-    box(x*f.s,bottom+h/2,f.s*(front+back)/2,w,h,front-back,clay);
-    plaque(f,x,bottom,front+.009,w,h,rect);
-  }
   for(const [i,level] of levels.entries()){
-    const {lo,hi,half,mid,d,window}=level;
+    const {lo,hi,half,mid,d,window,figures}=level;
     const h=hi-lo;
-    box(0,lo+h/2,0,2*half,h,2*d,clay);
+    box(0,lo+h/2,0,2*half-.12,h,2*d-.27,clay);
     for(const f of faces){
       const [cx,scale,t,b]=f.s>0?level.east:level.west;
-      const rect=(l,r,lower=lo,upper=hi)=>[cx+l*scale,mix(b,t,(upper-lo)/h),cx+r*scale,mix(b,t,(lower-lo)/h)];
-      const section=(l,r,a,b,dist)=>bay(f,(l+r)/2,a,r-l,b-a,dist,d-.09,rect(l,r,a,b));
-      const front=d+.568;
-      for(const sign of [-1,1]){
-        const spans=i===0?[mid,4.18,7.78]:i===1?[mid,3.04,5.86]:[mid,half];
-        for(let k=1;k<spans.length;k++){
-          const a=spans[k-1],b=spans[k];
-          section(sign>0?a:-b,sign>0?b:-a,lo,hi,d+(k===1 ? .14 : .385));
-        }
+      const front=d+.539;
+      function section(left,right,bottom){
+        const nx=Math.ceil((right-left)*13);
+        f.relief.shell(nx,Math.ceil((hi-bottom)*18),(u,v)=>{
+          const x=mix(left,right,u),a=abs(x);
+          const y=mix(bottom,hi,v),q=(y-lo)/h;
+          const ledge=.109*clamp(1-abs(q-.052)*15)+.098*clamp(1-abs(q-.944)*23);
+          const bay=clamp((mid-a+.057)*7.6);
+          const outer=clamp((a-mid-1.021)*4.81);
+          const sala=.11*sin(PI*clamp((q-.425)*2.35));
+          let depth=d+mix(.055+.228*outer,.538,bay)+ledge+sala;
+          const limbs=sin(PI*clamp((q-.056)*(i===2?1.19:2.083)));
+          for(const [c,r] of figures){
+            const off=(a-c)/r;
+            if(abs(off)<1)depth+=.205*(1-off*off)*limbs;
+          }
+          return [x,y,depth,...f.uv(cx+x*scale,mix(b,t,q))];
+        },d-.219);
       }
       if(window){
-        const [r,height]=window;
-        const top=lo+height;
-        section(-mid,-r,lo,hi,front);
-        section(r,mid,lo,hi,front);
-        section(-r,r,top,hi,front);
-        box(0,lo+height/2,f.s*(d+.025),2*r,height,.055,'#211812','metal');
+        const [r,height]=window,top=lo+height;
+        section(-half,-r,lo);
+        section(r,half,lo);
+        section(-r,r,top);
+        box(0,lo+height/2,f.s*(d+.025),2*r+.027,height,.055,'#211812','metal');
         for(const dir of [-1,1]){
           box(dir*(r+.054),lo+height/2,f.s*(front+.039),.09,height,.136,edge);
         }
         box(0,top+.059,f.s*(front+.038),r*2+.32,.12,.178,edge);
         box(0,lo+.06,f.s*(front+.064),r*2+.38,.12,.188,stone);
-      }else section(-mid,mid,lo,hi,front);
-    }
-    // Crisp projecting cornices wrap around all four faces.
-    box(0,hi-.014,0,half*2+.19,.124,2*d+1.16,stone);
-    box(0,hi+.056,0,half*2+.3,.083,2*d+1.26,edge);
-    for(const f of ends){
-      const rect=[[402,1017,599,1256],[228,704,319,908],[163,465,253,558]][i];
-      plaque(f,0,lo,half+.01,d*2,h-.069,rect);
-      for(const a of [-.81,-.35,.35,.81]){
-        box(f.s*(half+.033),lo+h/2,d*a,.148,h,.17,clay);
-      }
+      }else section(-half,half,lo);
     }
   }
 
-  // Small, stepped corner shrines stand free of the storey above them.
+  // Corner kutas. The little domes spring from the same bands as the
+  // adjoining shrines, with their own curved hips and turned finials.
   const urn=[[.094,0],[.151,.05],[.097,.13],[.163,.19],[.17,.263],[.093,.32],[.086,.376],[0,.471]];
-  for(const [level,base,x,w,d,h] of [[0,9.97,9.12,2.56,3.81,1.79],[1,13.08,6.61,1.47,3.027,1.285]]){
+  for(const [level,base,x,w,d,h] of [[0,9.94,9.084,2.68,3.813,1.687],[1,13.021,6.608,1.672,3.051,1.295]]){
     for(const dir of [-1,1]){
       const cx=dir*x;
-      box(cx,base+h/2,0,w,h,2*d,clay);
-      box(cx,base+.097,0,w+.105,.194,2*d+.167,edge);
-      box(cx,base+h-.13,0,w+.18,.205,2*d+.209,stone);
+      box(cx,base+h/2,0,w-.065,h,2*d-.226,clay);
       for(const f of faces){
         const left=dir*f.s<0;
         const rect=level===0?
           (f.s>0?(left?[91,351,198,415]:[922,347,1024,415]):(left?[95,224,168,258]:[603,223,674,259])):
           (f.s>0?(left?[264,246,322,285]:[805,241,862,288]):(left?[195,165,231,183]:[539,161,574,181]));
-        plaque(f,dir*f.s*x,base+.15,d+.012,w,h-.34,rect);
-        const end=d-w*.385;
-        const cap=A.group(gate,cx,base+h,end*f.s);
-        const radius=.395*w;
-        A.lathe(cap,terra,[[radius,0],[radius*1.04,.084],[radius*.93,.336],[radius*.736,.516],
-          [radius*.47,.65],[radius*.18,.684],[0,.701]],0,0,0,8);
-        A.lathe(cap,terra,urn,0,.656,0,16).scale.setScalar(level ? .71 : .92);
-      }
-      for(const j of [-1,0,1]){
-        const end=ends[dir===1?1:0];
-        const span=2*d/3;
-        const along=j*span;
-        plaque(end,along,base+.18,x+w/2+.018,span-.05,h-.427,level?[98,674,238,880]:[231,972,394,1245]);
-        box(dir*(x+w/2+.054),base+h-.16,along,.28,.134,span-.096,edge);
-        for(const k of [-1,1])box(dir*(x+w/2+.042),base+h/2,along+k*(span*.5-.112),.15,h-.28,.136,clay);
+        f.relief.shell(32,29,(u,v)=>{
+          const a=2*u-1,ridge=.112*clamp(1-abs(v-.133)*9);
+          const column=.088*clamp(1-abs(abs(a)-.675)*7.419);
+          return [dir*f.s*x+a*(w*.5+ridge),base+v*h,d+column+ridge+.093*sin(PI*v),
+            ...f.uv(mix(rect[0],rect[2],u),mix(rect[3],rect[1],v))];
+        },d-.262);
       }
     }
   }
-
   // In the east view the broad shalas beside the opening have a projecting
   // lip and little pillars, with a distinct standing figure in each recess.
   for(const f of faces){
     for(const dir of [-1,1]){
       for(const [x,y,d,w,h,rect] of [
-        [1.814,11.39,4.142,2.206,1.261,f.s>0?(dir<0?[432,297,528,353]:[603,297,696,353]):(dir<0?[299,185,364,214]:[407,185,471,214])],
-        [4.314,14.07,3.214,2.128,1.068,f.s>0?(dir<0?[347,213,437,256]:[694,213,784,256]):(dir<0?[247,132,302,158]:[469,132,523,158])]
+        [1.814,11.39,4.283,2.206,1.261,f.s>0?(dir<0?[432,297,528,353]:[603,297,696,353]):(dir<0?[299,185,364,214]:[407,185,471,214])],
+        [4.314,14.07,3.291,2.128,1.068,f.s>0?(dir<0?[347,213,437,256]:[694,213,784,256]):(dir<0?[247,132,302,158]:[469,132,523,158])]
       ]){
         const hood=(u,v)=>[dir*x+(u-.5)*w,y+h*v,d+.042+.122*sin(PI*v*.765),
           ...f.uv(mix(rect[0],rect[2],u),mix(rect[3],rect[1],v))];
@@ -359,38 +419,35 @@ export function buildRajarajan(T,root,{put,block,materials}){
 
   // Raised kudu arches share a stepped outline but retain their own
   // carved centres and masks from the corresponding elevation.
-  const arch=[[0,0],[0,.12],[.055,.18],[.025,.35],[.06,.5],[.136,.635],
-    [.22,.727],[.335,.789],[.401,.822],[.385,.89],[.445,.909],[.5,1]];
-  const outline=[...arch,...arch.slice(0,-1).reverse().map(([a,b])=>[1-a,b])];
   function kudu(f,x,y,d,w,h,rect,deep){
-    const [l,t,r,b]=rect;
-    const project=(u,v)=>[x+(u-.5)*w,y+v*h];
-    const tex=(a,c)=>f.uv(mix(l,r,.5+(a-x)/w),mix(b,t,(c-y)/h));
-    carving(f,outline,project,tex,d,deep,.024);
-    box(f.s*x,y-.038,f.s*(d-.252),w+.09,.107,.582,edge);
+    torana(f.relief,f.uv,rect,x,y,d,w,h,d-deep);
   }
   for(const f of faces){
     const e=f.s>0;
     for(const dir of [-1,1]){
       // The corner cupolas have their own carved faces and finials.
-      const dome=[[0,0],[0,.41],[.034,.633],[.119,.789],[.28,.904],[.5,.939],
-        [.72,.904],[.881,.789],[.966,.633],[1,.41],[1,0]];
       for(const [cx,y,d,w,h,rect] of [
-        [9.5,11.493,4.021,1.971,1.445,e?(dir<0?[93,308,168,363]:[949,316,1028,373]):(dir<0?[94,204,142,235]:[630,191,677,218])],
-        [6.66,14.16,3.27,1.46,1.132,e?(dir<0?[258,216,306,252]:[820,223,866,263]):(dir<0?[194,141,223,163]:[548,137,575,158])]
+        [9.5,11.493,4.021,1.971,1.445,e?(dir<0?[96,309,164,356]:[954,321,1023,369]):(dir<0?[99,216,139,237]:[636,208,671,229])],
+        [6.66,14.16,3.27,1.46,1.132,e?(dir<0?[258,216,306,252]:[820,223,866,263]):(dir<0?[196,146,222,165]:[548,145,574,163])]
       ]){
-        const pos=(u,v)=>[dir*cx+w*(u-.5),y+h*v];
-        const tex=(x,a)=>f.uv(mix(rect[0],rect[2],(x-dir*cx)/w+.5),mix(rect[3],rect[1],(a-y)/h));
-        carving(f,dome,pos,tex,d,w*.78,.018);
-        A.lathe(f.group,terra,urn,dir*cx,y+h*.92,d-w*.31,16);
-        box(dir*cx,y,f.s*(d-.216),w+.074,.087,.52,edge);
+        const slope=(u,v)=>{
+          const a=2*u-1;
+          const roll=clamp((v-.39)/.61),radius=Math.sqrt(1-.96*roll*roll);
+          const profile=radius*(1-.054*clamp(1-abs(v-.08)*16));
+          const brow=.059*clamp(1-abs(v-.122)*18);
+          const x=a*profile;
+          const z=d-w*.275+w*.405*radius*Math.sqrt(1-.948*a*a)+brow;
+          return [dir*cx+w*x*.5,y+h*v,z,...f.uv(mix(rect[0],rect[2],.5+.5*x),mix(rect[3],rect[1],v))];
+        };
+        f.relief.shell(38,28,slope,d-w*.638);
+        A.lathe(f.group,terra,urn,dir*cx,y+h*.968,d-w*.324,20).scale.setScalar(1.094);
       }
       const x=dir*5.93;
       const c=e?(dir<0?292:833):(dir<0?219:554);
-      kudu(f,x,9.99,4.322,2.64,3.26,e?[c-53,255,c+53,366]:[c-41,158,c+41,272],.69);
+      kudu(f,x,9.99,4.339,2.64,3.26,e?[c-53,255,c+53,366]:[c-41,158,c+41,272],.69);
     }
-    kudu(f,0,12.04,4.387,2.93,2.98,e?[504,209,624,323]:[340,120,431,201],1.52);
-    kudu(f,0,14.88,3.609,2.22,2.39,e?[521,120,609,207]:[351,62,420,122],1.38);
+    kudu(f,0,12.04,4.498,2.93,2.98,e?[504,209,624,323]:[340,120,431,201],1.52);
+    kudu(f,0,14.88,3.772,2.22,2.39,e?[521,120,609,207]:[351,62,420,122],1.38);
   }
 
   // A long tiled shala with a straight ridge. The two gable ends are
@@ -400,57 +457,37 @@ export function buildRajarajan(T,root,{put,block,materials}){
       const a=v*PI/2;
       const uv=f.s>0?eastUV(mix(335,789,u),mix(139,64,sin(a))):
         westUV(mix(240,529,u),mix(83,40,sin(a)));
-      return [(u-.5)*11.4,17.16+2.64*sin(a),2.35*cos(a),...uv];
+      return [(u-.5)*11.4,17.16+2.9*sin(a),2.35*cos(a),...uv];
     });
-    kudu(f,0,17.12,2.713,2.64,3.43,f.s>0?[512,38,614,134]:[350,21,422,87],2.69);
+    kudu(f,0,17.12,2.645,2.518,2.918,f.s>0?[512,38,614,134]:[350,21,422,87],2.69);
   }
-  for(const f of ends){
-    const end=f.group;
+  for(const s of [-1,1]){
+    const end=A.group(gate,0,0,0,s*PI/2);
     A.surface(end,side,44,12,(u,v)=>{
       const a=(u-.5)*PI,x=2.35*sin(a),t=cos(a)*v;
-      return [x,17.16+2.64*t,5.7,...sideUV(218+x*25,450-250*t+7*x)];
+      return [x,17.16+2.9*t,5.7,...sideUV(218+x*25,450-250*t+7*x)];
     });
-    const project=(u,v)=>[(u-.5)*4.46,17.18+v*3.66];
-    const tex=(x,y)=>sideUV(220+x*31,461-98*(y-17.18)+8*x);
-    carving(f,outline,project,tex,5.93,.36,.03);
     for(const dir of [-1,1]){
       A.surface(end,side,20,28,(u,v)=>{
-        const a=u*2*PI,r=.331*(1-.48*v)*(1+.064*cos(39*v));
-        return [dir*(2.19-1.69*v*v+r*cos(a)),17.16+3.54*v,5.61+r*sin(a)+.2*v*v,
-          ...sideUV(151+31*u,440-278*v)];
+        const a=u*2*PI,r=.364*(1-.47*v)*(1+.099*cos(39*v));
+        return [dir*(2.19-1.48*v*v+r*cos(a)),17.16+3.912*v,5.61+r*sin(a)+.22*v*v,
+          ...sideUV(119+33*u,433-237*v)];
+      });
+      A.surface(end,side,18,18,(u,v)=>{
+        const a=u*2*PI,r=.276*(1-.946*v);
+        return [dir*(.765+r*cos(a)),20.597+.61*v+r*sin(a),5.821-.76*v,
+          ...sideUV(107+32*u,311-75*v)];
       });
     }
   }
-  for(const {s} of ends){
-    for(const [y,h,l] of [[4.74,.14,.21],[4.87,.15,.32],[8.17,.15,.31],[8.32,.18,.28]]){
-      box(s*10.297,y,0,l,h,7.98,clay);
-    }
-    for(const d of [-3.46,-1.36,1.36,3.46]){
-      box(s*10.301,6.55,d,.259,3.14,.26,stone);
-      for(const [y,w,h] of [[4.96,.41,.24],[5.15,.35,.21],[7.68,.39,.19],[7.86,.54,.14],[8.06,.61,.23]]){
-        box(s*10.36,y,d,.38,h,w,clay);
-      }
-    }
-  }
-  for(const f of ends){
-    for(const i of [-1,0,1]){
-      plaque(f,i*2.495,.34,11.473,2.43,1.765,[77,1955,444,2133]);
-      plaque(f,i*2.49,4.95,10.295,2.43,3.112,[120,1397,382,1664]);
-    }
-  }
-  box(0,19.89,0,11.14,.37,.39,edge);
-  for(let i=-22;i<=22;i++)put('round',i*.244,19.9,z,.23,.132,.272,edge);
+  buildEnds(T,A,gate,terra);
+  box(0,20.145,0,11.14,.37,.39,edge);
+  for(let i=-22;i<=22;i++)put('round',i*.244,20.318,z,.23,.132,.272,edge);
   const kalasha=[[.19,0],[.22,.055],[.17,.113],[.27,.157],[.346,.26],[.358,.39],
     [.324,.495],[.228,.581],[.143,.62],[.205,.68],[.19,.73],[.136,.765],
     [.097,.86],[.146,.896],[.147,.966],[.065,1.084],[0,1.202]];
-  for(let i=-2;i<=2;i++)A.lathe(gate,terra,kalasha,1.74*i,20.04,0,32).scale.set(1.08,1.24,1.08);
-  for(const f of [...faces,...ends,courtyard]){
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(f.xyz,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(f.tex,2));
-    g.setIndex(f.index);g.computeVertexNormals();
-    const panels=A.add(f.group,g,f.m);
-    panels.castShadow=false;
-  }
+  for(let i=-2;i<=2;i++)A.lathe(gate,terra,kalasha,1.74*i,20.296,0,32).scale.set(1.14,1.275,1.14);
+  for(const f of [...faces,courtyard])f.relief.finish();
+  box.finish();
 }
 
