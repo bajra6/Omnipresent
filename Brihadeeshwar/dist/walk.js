@@ -1,9 +1,14 @@
 import {courts,withinWorld,locationName} from './precincts.js';
+import {courtyardHeight} from './court.js';
+import {templeHeight} from './halls.js';
+import {cloisterHeight} from './cloister.js';
 import {pavilionHeight} from './nandi.js';
 import * as T from './vendor/three.module.min.js';
 import {buildArchitecture} from './architecture.js';
+import {flybys} from './birds.js';
 import {buildEnvironment} from './environment.js';
 
+const ground=(x,z)=>courtyardHeight(x,z,templeHeight(x,z));
 const el=id=>document.getElementById(id);
 const canvas=el('world'), panel=el('panel');
 const views=[
@@ -12,18 +17,33 @@ const views=[
   {name:'Outer courtyard',x:12,z:77,yaw:-.5,pitch:.22},
   {name:'Rajarajan east',x:0,z:80.2,yaw:0,pitch:.357,frameGate:true},
   {name:'Eastern courtyard',x:14,z:42,yaw:-.23,pitch:.32},
-  {name:'Nandi pavilion',x:-6.35,z:18.66,yaw:2.04,pitch:.16},
-  {name:'North cloister',x:40,z:-8,yaw:-1.17,pitch:.43},
-  {name:'Behind the vimana',x:-24,z:-50,yaw:2.38,pitch:.51},
+  {name:'Nandi pavilion',x:-6.35,z:17.06,yaw:2.04,pitch:.16},
+  {name:'North cloister',x:34.64,z:-8,yaw:0,pitch:.013},
+  {name:'Behind the vimana',x:-6,z:-82,yaw:2.908,pitch:.51},
   {name:'Keralantakan west',x:0,z:61.4,yaw:Math.PI,pitch:.338},
   {name:'Outer rampart',x:65.5,z:69,yaw:-.1,pitch:.04},
-  {name:'Vimana crown',x:-29,z:79,yaw:.272,pitch:.405,lens:6.5},
+  {name:'Vimana crown',x:-31,z:30,yaw:Math.atan2(31,86),pitch:Math.atan2(57.5,Math.hypot(31,86)),lens:8.6},
   {name:'Rajarajan west',x:0,z:31.7,yaw:Math.PI,pitch:.357,frameGate:true},
   {name:'Rajarajan south',x:-31,z:35.5,yaw:2.154,pitch:.254,lens:43},
   {name:'Rajarajan north',x:31,z:76.5,yaw:-.987,pitch:.254,lens:43},
   {name:'Rajarajan guardians',x:-3.38,z:67.6,yaw:-.323,pitch:.52},
   {name:'Keralantakan south',x:-33,z:63,yaw:2.172,pitch:.286,lens:46},
   {name:'Keralantakan north',x:33,z:109,yaw:-.969,pitch:.286,lens:46},
+  {name:'Entrance porch',x:0,z:10,yaw:0,pitch:0.255},
+  {name:'Mukha mandapa',x:0,z:-8.22,yaw:0,pitch:0.093},
+  {name:'Maha mandapa',x:0,z:-24,yaw:0,pitch:0},
+  {name:'Antarala',x:0,z:-40.93,yaw:0,pitch:0},
+  {name:'Sanctuary threshold',x:0,z:-49.14,yaw:0,pitch:0.14},
+  {name:'Pradakshina path',x:6.95,z:-49.27,yaw:0,pitch:0},
+  {name:'Vimana south',x:-29,z:-56,yaw:Math.PI/2,pitch:.568,lens:79},
+  {name:'Periyanayaki Amman',x:-3.74,z:9.58,yaw:1.57,pitch:0.26},
+  {name:'Nataraja mandapa',x:19,z:40,yaw:1.571,pitch:0.122},
+  {name:'Subramanya shrine',x:7,z:-73.5,yaw:1.435,pitch:0.338},
+  {name:'Ganesha shrine',x:-15.43,z:-67.83,yaw:0,pitch:0.343},
+  {name:'Karuvoorar shrine',x:9.32,z:-71.1,yaw:0,pitch:0.138},
+  {name:'Chandikesvara shrine',x:15.3,z:-60,yaw:2.85,pitch:0.31},
+  {name:'Vimana east',x:-23,z:-7,yaw:Math.atan2(23,49),pitch:.426},
+  {name:'Vimana corner',x:-28,z:-81,yaw:Math.atan2(28,-25),pitch:.506,lens:74},
 ];
 function start(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -33,7 +53,8 @@ function start(){
   const {obstacles}=buildArchitecture(T,scene);
   const shadowSize = matchMedia('(pointer:coarse)').matches ? 2048 : 4096;
   const sky=buildEnvironment(T,scene,obstacles,Math.min(renderer.capabilities.maxTextureSize,shadowSize));
-  // All scenery is static. Recompute shadows when the relief meshes finish loading.
+  const fly=flybys(T,scene);
+  // Only the fixed architecture casts shadows.
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=true;
   let dirty=true;
@@ -65,7 +86,7 @@ function start(){
   function teleport(v){
     if(lens!==(v.lens||0)||frameGate!==!!v.frameGate){lens=v.lens||0;frameGate=!!v.frameGate;resize();}
     dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
-  const stops={'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
+  const stops={'#vimana-east':30,'#vimana-corner':31,'#chandikesvara':29,'#karuvoorar':28,'#ganesha':27,'#subramanya':26,'#nataraja':25,'#amman':24,'#sanctum':21,'#gallery':22,'#south':23,'#porch':17,'#mukha':18,'#maha':19,'#antarala':20,'#cloister':6,'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
     '#rajarajan':3,'#rajarajan-east':3,'#rajarajan-west':11,'#rajarajan-south':12,'#rajarajan-north':13,'#rajarajan-guardians':14,
     '#keralantakan-south':15,'#keralantakan-north':16};
   const followLink=()=>teleport(views[stops[location.hash] ?? 0]);
@@ -75,7 +96,7 @@ function start(){
   window.addEventListener('blur',stopWalking);document.addEventListener('visibilitychange',()=>{last=0;stopWalking();});
   function plan(){
     const c=el('plan'),ctx=c.getContext('2d');
-    const sx=z=>17+(140-z)*1.64,sy=x=>115-x*1.41;
+    const sx=z=>17+(140-z)*1.42,sy=x=>115-x*1.42;
     ctx.clearRect(0,0,c.width,c.height);
     ctx.fillStyle='#a99b7e';
     for(const o of obstacles){
@@ -102,9 +123,9 @@ function start(){
   function showPanel(map){document.exitPointerLock?.();stopWalking();el('directions').hidden=map;el('mapView').hidden=!map;if(map)plan();panel.showModal();}
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
   panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
-  const mapOrder=[0,1,8,15,16,2,3,11,12,13,14,4,5,6,7,10,9];
+  const mapOrder=[0,1,8,15,16,2,3,11,12,13,14,4,5,17,18,19,20,21,22,30,23,31,24,25,26,27,28,29,6,7,10,9];
   for(const i of mapOrder){const v=views[i];const button=document.createElement('button');button.textContent=v.name;button.onclick=()=>{teleport(v);panel.close();canvas.focus();};el('locations').append(button);}
-  const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL']);
+  const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown',e=>{if(panel.open||e.ctrlKey||e.metaKey||e.altKey||!valid.has(e.code))return;e.preventDefault();keys.add(e.code);el('hint').style.opacity=0;});
   window.addEventListener('keyup',e=>keys.delete(e.code));
   let look=null;
@@ -139,7 +160,7 @@ function start(){
   canvas.onlostpointercapture=()=>{look=null;};
   document.addEventListener('pointerlockchange',()=>{
     stopWalking();
-    el('hint').textContent=document.pointerLockElement===canvas?'WASD to walk \u00b7 Esc for menus':'Move mouse to look \u00b7 Click for continuous look';
+    el('hint').textContent=document.pointerLockElement===canvas?'WASD to walk \u00b7 Shift to run \u00b7 Esc for menus':'Move mouse to look \u00b7 Click for continuous look';
     el('hint').style.opacity=1;
   });
   const pad=el('pad');let touch=null;
@@ -150,7 +171,7 @@ function start(){
   pad.onpointermove=e=>{if(touch===e.pointerId)movePad(e);};pad.onlostpointercapture=()=>{touch=null;stick.x=stick.y=0;el('knob').style.transform='';};
   function occupied(x,z,padding){return obstacles.some(o=>x>o.minX-padding&&x<o.maxX+padding&&z>o.minZ-padding&&z<o.maxZ+padding);}
   function allowed(x,z){
-    return withinWorld(x,z)&&!occupied(x,z,.29);
+    return Math.abs(ground(x,z)-ground(player.position.x,player.position.z))<.3&&withinWorld(x,z)&&!occupied(x,z,.29);
   }
   const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)));
   function update(dt){
@@ -160,8 +181,9 @@ function start(){
     const side=stick.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),forward=stick.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
     const len=Math.max(1,Math.hypot(side,forward)),sn=Math.sin(yaw),cs=Math.cos(yaw);
     const vx=(sn*forward+cs*side)/len,vz=(-cs*forward+sn*side)/len,oldX=p.x,oldZ=p.z;
-    if(allowed(p.x+vx*dt*3.7,p.z))p.x+=vx*dt*3.7;
-    if(allowed(p.x,p.z+vz*dt*3.7))p.z+=vz*dt*3.7;
+    const stride=dt*(pressed('ShiftLeft','ShiftRight')?7.4:3.7);
+    if(allowed(p.x+vx*stride,p.z))p.x+=vx*stride;
+    if(allowed(p.x,p.z+vz*stride))p.z+=vz*stride;
     const walking=p.x!==oldX||p.z!==oldZ;
     if(walking){
       if(lens||frameGate){lens=0;frameGate=false;resize();}
@@ -169,16 +191,17 @@ function start(){
       const name=locationName(p.x,p.z);
       if(el('landmark').textContent!==name)el('landmark').textContent=name;
     }
-    camera.position.set(p.x,1.7+pavilionHeight(p.x,p.z),p.z);
+    camera.position.set(p.x,1.7+Math.max(ground(p.x,p.z),cloisterHeight(p.x,p.z),pavilionHeight(p.x,p.z)),p.z);
     sky.position.copy(camera.position);
     camera.rotation.set(pitch,-yaw,0,'YXZ');
   }
   function frame(now){
     const real=last?(now-last)/1000:0,dt=Math.min(real,.055);last=now;
-    const moving = !panel.open && (keys.size > 0 || stick.x !== 0 || stick.y !== 0);
-    if (ready && !document.hidden && (moving || dirty)) {
-      update(panel.open ? 0 : dt);
-      renderer.render(scene, camera);
+    const moving = !panel.open && (keys.size > Number(keys.has('ShiftLeft'))+Number(keys.has('ShiftRight')) || stick.x !== 0 || stick.y !== 0);
+    if (ready && !document.hidden) {
+      if(moving||dirty)update(panel.open ? 0 : dt);
+      const birdsChanged=!panel.open && fly(now,camera,yaw);
+      if(moving||dirty||birdsChanged)renderer.render(scene, camera);
       dirty = false;
       if (moving && real > 0) {
         frameTime += Math.min(real,.1);
@@ -202,4 +225,11 @@ function start(){
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();el('loading').hidden=false;el('loading').textContent='Graphics paused. Reload the page to return to the courtyard.';});
   requestAnimationFrame(frame);
 }
-try{start();}catch(error){console.error(error);el('loading').textContent='The 3D courtyard could not open. Enable hardware graphics acceleration or try a WebGL-capable browser.';}
+try{start();}catch(error){
+  console.error(error);
+  const failedContext=/creating WebGL context|WebGL 2 is not available/i.test(error.message);
+  el('loading').textContent=failedContext
+    ? 'This browser could not start WebGL 2. Check hardware acceleration or try a WebGL 2 browser.'
+    : 'The courtyard could not finish loading. '+error.message;
+}
+

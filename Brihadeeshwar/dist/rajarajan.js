@@ -116,8 +116,8 @@ export function buildRajarajan(T,root,{put,block,materials}){
   const west=A.photo('rajarajan-west',0xe1d6cb,.014);
   const side=A.photo('rajarajan-side',0xe4d2bd,.013);
   const shrine=west.clone();
-  shrine.color.set(0xdac5a9);
-  shrine.emissive.set(0x564943);
+  shrine.color.set(0xd6cbbe);
+  shrine.emissive.set(0x605952);
   const stone='#a58465',clay='#b59471',edge='#c6a883',dark='#785e47';
   const box=ashlar(T,gate,materials,put,z,stone);
   const jamb=2.02;
@@ -136,6 +136,124 @@ export function buildRajarajan(T,root,{put,block,materials}){
       const a=clamp(Math.min(u*w,(1-u)*w,v*h,(1-v)*h)*16);
       return [x+w*(u-.5),y+h*v,d+.029*a,...f.uv(mix(l,r,u),mix(b,t,v)),.72+.28*a];
     });
+  }
+  // Work in the courtyard photograph's left-to-right coordinates. Use
+  // individual full-resolution crops for the two unequal shrine facades.
+  function courtyardPier(dir){
+    const x=dir*5.86,left=dir<0;
+    const slab=(a,y,d,w,h,l,c='#c3a483')=>box(-a,y,-d,w,h,l,c);
+    const panel=(a,lo,d,w,h,rect)=>{
+      const [l,t,r,b]=rect;
+      courtyard.relief.grid(Math.ceil(w*11),Math.ceil(h*12),(u,v)=>{
+        const edge=clamp(Math.min(u*w,(1-u)*w,v*h,(1-v)*h)*14);
+        return [a+(u-.5)*w,lo+v*h,d+.022*edge,mix(l,r,u)/1504,mix(b,t,v)/1150,.77+.23*edge];
+      });
+    };
+    // Face the courtyard side of the adjoining wall with broad granite
+    // courses. Keep the coping, approach face and collision line intact.
+    const length=courts[2].halfWidth-11.34;
+    for(const [i,[lo,hi]] of [[0,.367],[.367,1.294],[1.294,2.26],[2.26,3.198],[3.198,3.84]].entries()){
+      const count=i%2?12:14;
+      const cut=j=>length*(j===0||j===count?j:j+.139*sin(j*71.3+dir+i*23.5))/count;
+      for(let j=0;j<count;j++){
+        const a=cut(j),b=cut(j+1);
+        slab(dir*(11.34+(a+b)/2),(hi+lo)/2,.439,b-a,hi-lo,.114,i===0?'#927c66':'#b3a18a');
+      }
+    }
+    for(const [y,h,d] of [[.393,.132,.524],[3.347,.12,.485],[3.769,.151,.531]]){
+      slab(dir*(11.34+length/2),y,d,length,h,.166,'#beaa90');
+    }
+    // The wall between the projecting shrines has broad dressed stones,
+    // a bevelled waist course and a separate standing figure at either end.
+    slab(dir*6.15,6.165,3.58,8.26,5.11,.69,'#b89b7c');
+    for(const [a,width] of [[2.885,1.72],[9.094,2.365]]){
+      const cx=dir*a;
+      slab(cx,3.738,4.025,width,.302,.376);
+      slab(cx,4.276,4.003,width,.449,.311,'#c9aa85');
+      slab(cx,4.616,4.028,width,.181,.475);
+      slab(cx,4.795,4.077,width,.169,.433,'#d6b692');
+      slab(cx,8.602,4.062,width,.303,.484,'#af8c6c');
+      courtyard.relief.shell(25,10,(u,v)=>{
+        const bevel=clamp(Math.min(v*3.4,(1-v)*3.2));
+        const px=left?mix(565,637,u):mix(914,986,u);
+        return [cx+(u-.5)*width,3.812+v*.46,4.175+.155*bevel,
+          px/1504,mix(855,808,v)/1150];
+      },3.878);
+    }
+    panel(dir*2.849,4.872,3.941,1.58,3.405,left?[560,637,644,758]:[917,631,999,750]);
+    const niche=dir*9.21;
+    panel(niche,4.882,3.954,1.156,2.814,left?[190,662,243,771]:[1309,653,1360,759]);
+    for(const sign of [-1,1]){
+      slab(niche+sign*.488,6.275,4.062,.119,2.765,.242);
+      slab(niche+sign*.488,7.523,4.082,.211,.177,.292);
+    }
+    for(const y of [4.914,7.732])slab(niche,y,4.126,1.243,.146,.297,'#d3b28b');
+    // The two relief sequences are distinct. The short panels next to the
+    // passage are the stone door surrounds, not copies of the outer frieze.
+    panel(dir*9.696,.357,4.449,3.276,1.727,left?[14,959,274,1062]:[1293,942,1501,1040]);
+    panel(dir*2.848,.357,4.449,1.511,1.727,left?[548,946,636,1064]:[924,937,1002,1053]);
+    for(const a of [2.107,3.577,8.085,11.342]){
+      slab(dir*a,1.221,4.487,.134,1.819,.159);
+      slab(dir*a,1.988,4.53,.213,.143,.209);
+    }
+    // Roll the lip out over the carved plinth and return it into each bay.
+    function cornice(cx,width,lo,h,d,rect){
+      const [l,t,r,b]=rect;
+      courtyard.relief.shell(Math.ceil(width*13),12,(u,v)=>{
+        const curve=clamp((v-.07)*7)*clamp((1-v)*2.23);
+        return [cx+(u-.5)*(width+.068*curve),lo+h*v,d+.139*curve,
+          mix(l,r,u)/1504,mix(b,t,v)/1150,.81+.19*clamp(5*v)];
+      },d-.205);
+    }
+    cornice(dir*9.828,3.51,2.142,.519,4.702,left?[15,903,273,942]:[1288,881,1500,926]);
+    cornice(dir*2.834,1.601,2.142,.519,4.702,left?[546,901,637,939]:[916,891,1009,931]);
+    // Stone surrounds, two recessed openings and the upper votive niche.
+    for(const [lo,hi,depth,w] of [
+      [0,.182,5.579,4.322],[.182,.382,5.5,4.164],[.382,.535,5.57,4.245],
+      [2.105,2.31,5.506,4.244],[2.31,2.623,5.556,4.399],[2.623,2.827,5.35,4.08],
+      [4.843,5.042,5.329,4.112],[5.042,5.412,5.421,4.337],[5.412,5.672,5.309,4.057],
+      [7.12,7.278,5.106,3.876],[7.278,7.486,5.212,4.018],[7.486,7.572,5.194,3.951]
+    ])slab(x,(hi+lo)/2,(depth+3.89)/2,w,hi-lo,depth-3.89);
+    cornice(x,4.423,2.149,.474,5.566,left?[274,898,544,942]:[1012,886,1283,929]);
+    cornice(x,4.353,5.035,.388,5.466,left?[278,725,549,757]:[1008,715,1277,747]);
+    cornice(x,3.995,7.211,.303,5.233,left?[318,611,544,641]:[1008,600,1234,629]);
+    for(const [lo,hi,d,w] of [[.531,2.11,5.361,4.051],[2.823,4.853,5.161,3.841]]){
+      const y=(lo+hi)/2,h=hi-lo,lower=lo<1;
+      slab(x,y,4.812,.95,h,.356,'#211914');
+      if(lower&&left)panel(x,lo,5.006,.922,h,[392,979,434,1060]);
+      for(const j of [-1,1]){
+        const width=w/2-.45;
+        const at=x+j*(.45+width/2);
+        slab(at,y,(d+3.87)/2,width,h,d-3.87);
+        const rect=lower?
+          (left?(j<0?[304,990,371,1059]:[447,986,521,1058]):(j<0?[1049,978,1117,1044]:[1196,970,1267,1039])):
+          (left?(j<0?[308,824,378,883]:[450,819,521,882]):(j<0?[1041,806,1111,868]:[1189,801,1254,866]));
+        panel(at,lo+.072,d+.009,width-.075,h-.14,rect);
+        for(const a of [.546,w/2-.228]){
+          const post=x+j*a;
+          slab(post,y,d+.041,.183,h,.218,'#c9ac8a');
+          slab(post,hi-.238,d+.091,.264,.134,.268);
+          slab(post,hi-.111,d+.126,.397,.115,.329,'#d4b28c');
+          slab(post,lo+.098,d+.082,.291,.189,.263);
+        }
+      }
+      slab(x,lo+.051,d+.082,w+.047,.112,.25,'#d9b996');
+    }
+    for(const [y,d,w,h] of [[.079,5.671,1.906,.158],[.236,5.578,1.692,.158],[.397,5.498,1.482,.164]]){
+      slab(x,y,d,w,h,.221,'#b99873');
+    }
+    slab(x,6.394,4.415,3.672,1.464,1.054);
+    panel(x,5.429,5.328,4.022,.242,left?[305,706,539,728]:[1023,695,1267,719]);
+    panel(x,5.782,4.963,3.554,1.211,left?[332,641,532,713]:[1016,635,1220,707]);
+    for(const sign of [-1,1]){
+      for(const a of [.537,1.526]){
+        const post=x+sign*a;
+        slab(post,6.376,5.013,.149,1.356,.187);
+        slab(post,6.862,5.047,.256,.12,.224);
+        slab(post,6.981,5.066,.32,.113,.277);
+      }
+    }
+    slab(x,5.731,5.089,3.91,.141,.371,'#dbbb97');
   }
   // The massive granite piers are stepped solid courses like Keralantakan.
   // Keep a continuous jamb at the passage and leave both niches recessed.
@@ -165,8 +283,8 @@ export function buildRajarajan(T,root,{put,block,materials}){
     }
     const inner=4.48,outer=7.36;
     pier(dir,jamb,10.28,3.61,8.72,3.28,dark,'wall');
-    // Back wall to the courtyard, and shoulders on the approach side.
-    box(dir*6.15,6.165,-3.58,8.26,5.11,.69,stone,'wall');
+    // The west face uses dressed stone right up to the passage.
+    courtyardPier(-dir);
     for(const [a,b] of [[jamb,inner],[outer,10.28]]){
       box(dir*(a+b)/2,6.165,3.56,b-a,5.11,.73,stone,'wall');
       for(const [lo,hi,reach,c] of [[3.61,3.89,4.03,stone],[3.89,4.13,4.21,clay],
@@ -209,60 +327,6 @@ export function buildRajarajan(T,root,{put,block,materials}){
     for(const y of [4.92,7.63])box(dir*9.07,y,4.025,1.08,.139,.37,edge);
     guardian(T,faces[0],dir,terra);
     box(dir*5.92,3.624,3.86,2.866,.125,1.14,clay);
-    // The west sub-shrines step out of the gate. Each opening is framed by
-    // independent jambs, a lintel and a stone sill, with a recessed interior.
-    const x=dir*5.86;
-    for(const [lo,hi,d,w,c] of [[0,.19,5.64,4.34,stone],[.19,.39,5.54,4.17,clay],
-      [.39,.53,5.59,4.28,edge],[2.1,2.26,5.5,4.26,dark],[2.26,2.51,5.68,4.48,clay],
-      [2.51,2.63,5.59,4.35,edge],[2.63,2.83,5.28,3.99,stone],[4.85,5.04,5.36,4.16,stone],
-      [5.04,5.28,5.56,4.45,clay],[5.28,5.41,5.5,4.37,edge],[5.41,5.65,5.23,4.06,stone],
-      [7.13,7.28,5.08,3.82,stone],[7.28,7.48,5.29,4.03,clay],[7.48,7.57,5.24,3.95,edge]]){
-      box(x,(hi+lo)/2,-(d+3.89)/2,w,hi-lo,d-3.89,c);
-    }
-    for(const [lo,hi,end,w] of [[.53,2.1,5.365,4.05],[2.83,4.85,5.16,3.84]]){
-      const y=(lo+hi)/2;
-      box(x,y,-4.81,.924,hi-lo,.39,'#211914','metal');
-      for(const j of [-1,1]){
-        box(x+j*(w+.86)/4,y,-(end+3.87)/2,(w-.86)/2,hi-lo,end-3.87,stone,'wall');
-        for(const a of [.53,w/2-.22]){
-          box(x+j*a,y,-end,.179,hi-lo,.21,clay);
-          box(x+j*a,hi-.134,-end,.352,.17,.345,edge);
-        }
-      }
-    }
-    box(x,6.39,-4.402,3.68,1.48,1.03,stone);
-    for(const [y,h,d,w] of [[.58,.104,5.41,4.11],[2.79,.132,5.34,4.083],[4.7,.145,5.28,4.073],
-      [5.67,.114,5.27,3.99],[6.99,.159,5.012,3.78]]){
-      box(x,y,-d,w,h,.2,edge);
-    }
-    for(const j of [-1,1]){
-      for(const [lo,hi,d] of [[.65,2.05,5.374],[2.88,4.66,5.168]]){
-        const a=x+j*1.113;
-        box(a,(lo+hi)/2,-d,1.09,hi-lo,.086,clay);
-        box(a,hi-.1,-d-.058,1.146,.151,.158,stone);
-        box(a,(hi+lo)/2,-d-.109,.225,hi-lo,.154,clay);
-      }
-    }
-    for(const [lo,hi,depth,w] of [[.598,2.081,5.428,3.926],[2.91,4.71,5.229,3.731]]){
-      for(const j of [-1,1]){
-        const width=w*.5-.524,at=-x+j*(.524+width/2);
-        // Granite returns preserve the shadowed opening between the piers.
-        const rect=hi<3?(j<0?[153,472,182,508]:[232,472,259,506]):
-          (j<0?[154,389,181,437]:[227,392,254,437]);
-        plaque(courtyard,at,lo,depth,width,hi-lo,rect);
-        for(const yy of [lo+.16,hi-.18]){
-          box(-at,yy,-(depth+.036),.613,.112,.171,clay);
-        }
-      }
-    }
-    plaque(courtyard,-x,5.057,5.572,4.374,.211,dir>0?[138,363,271,372]:[508,360,637,368]);
-    plaque(courtyard,-x,5.66,4.932,3.58,1.456,dir>0?[162,321,270,358]:[501,320,611,355]);
-    for(const j of [-1,1])box(x+j*1.58,6.39,-4.96,.213,1.5,.195,clay);
-    for(const a of [2.84,9.23]){
-      const w=a<4?1.44:3.02;
-      plaque(courtyard,dir*a,.36,4.448,w,1.73,dir<0?[20,479,136,525]:[650,482,746,527]);
-      for(const j of [-1,1])box(dir*a+j*(w/2-.059),1.237,-4.477,.125,1.79,.14,clay);
-    }
     for(const [lo,hi,d,r,c] of [[8.72,8.89,4.295,10.5,clay],[8.89,9.14,4.44,10.73,stone]]){
       pier(dir,jamb,r,lo,hi,d,c);
     }
@@ -319,13 +383,13 @@ export function buildRajarajan(T,root,{put,block,materials}){
   // Each level has its own projecting hood, corners and recessed opening.
   const levels=[
     {lo:9.948,hi:13.055,d:3.64,half:7.771,mid:2.98,
-     east:[564,43.2,289,416],west:[386,27.25,184,261],window:[.51,1.638],
+     east:[564,43.2,289,416],west:[386,27.25,186,267],window:[.51,1.638],
      figures:[[.986,.39],[2.415,.394],[3.791,.29],[4.499,.27],[5.782,.44],[6.865,.36],[7.478,.21]]},
     {lo:13.025,hi:15.989,d:2.857,half:5.802,mid:2.28,
-     east:[564,41.3,177,289],west:[385,26.1,109,184],window:[.461,1.284],
+     east:[564,41.3,177,289],west:[385,26.1,110,189],window:[.461,1.284],
      figures:[[.94,.416],[1.867,.31],[2.483,.26],[3.43,.24],[4.185,.271],[5.043,.31],[5.527,.194]]},
     {lo:15.95,hi:17.16,d:2.165,half:5.55,mid:1.44,
-     east:[564,40,140,177],west:[385,26.3,86,109],
+     east:[564,40,140,177],west:[385,26.3,86,112],
      figures:[[1.57,.284],[2.436,.408],[3.678,.39],[4.436,.309],[5.174,.37]]}
   ];
   for(const [i,level] of levels.entries()){
@@ -362,7 +426,13 @@ export function buildRajarajan(T,root,{put,block,materials}){
         for(const dir of [-1,1]){
           box(dir*(r+.054),lo+height/2,f.s*(front+.039),.09,height,.136,edge);
         }
-        box(0,top+.059,f.s*(front+.038),r*2+.32,.12,.178,edge);
+        if(f.s<0&&i===0){
+          // Cover the photographed window head with its lintel so there
+          // is only one opening under the central arch.
+          f.relief.shell(24,9,(u,v)=>[
+            (u-.5)*1.61,top+.019+v*.646,front+.143+.058*sin(v*PI),
+            ...westUV(mix(361,412,u),mix(212,198,v))],front-.1);
+        }else box(0,top+.059,f.s*(front+.038),r*2+.32,.12,.178,edge);
         box(0,lo+.06,f.s*(front+.064),r*2+.38,.12,.188,stone);
       }else section(-half,half,lo);
     }
@@ -378,8 +448,8 @@ export function buildRajarajan(T,root,{put,block,materials}){
       for(const f of faces){
         const left=dir*f.s<0;
         const rect=level===0?
-          (f.s>0?(left?[91,351,198,415]:[922,347,1024,415]):(left?[95,224,168,258]:[603,223,674,259])):
-          (f.s>0?(left?[264,246,322,285]:[805,241,862,288]):(left?[195,165,231,183]:[539,161,574,181]));
+          (f.s>0?(left?[91,351,198,415]:[922,347,1024,415]):(left?[98,229,168,265]:[604,228,674,264])):
+          (f.s>0?(left?[264,246,322,285]:[805,241,862,288]):(left?[192,156,232,184]:[538,155,574,183]));
         f.relief.shell(32,29,(u,v)=>{
           const a=2*u-1,ridge=.112*clamp(1-abs(v-.133)*9);
           const column=.088*clamp(1-abs(abs(a)-.675)*7.419);
@@ -394,8 +464,8 @@ export function buildRajarajan(T,root,{put,block,materials}){
   for(const f of faces){
     for(const dir of [-1,1]){
       for(const [x,y,d,w,h,rect] of [
-        [1.814,11.39,4.283,2.206,1.261,f.s>0?(dir<0?[432,297,528,353]:[603,297,696,353]):(dir<0?[299,185,364,214]:[407,185,471,214])],
-        [4.314,14.07,3.291,2.128,1.068,f.s>0?(dir<0?[347,213,437,256]:[694,213,784,256]):(dir<0?[247,132,302,158]:[469,132,523,158])]
+        [1.814,11.39,4.283,2.206,1.261,f.s>0?(dir<0?[432,297,528,353]:[603,297,696,353]):(dir<0?[298,187,354,218]:[416,187,473,218])],
+        [4.314,14.07,3.291,2.128,1.068,f.s>0?(dir<0?[347,213,437,256]:[694,213,784,256]):(dir<0?[250,129,304,157]:[466,129,520,157])]
       ]){
         const hood=(u,v)=>[dir*x+(u-.5)*w,y+h*v,d+.042+.122*sin(PI*v*.765),
           ...f.uv(mix(rect[0],rect[2],u),mix(rect[3],rect[1],v))];
@@ -444,10 +514,17 @@ export function buildRajarajan(T,root,{put,block,materials}){
       }
       const x=dir*5.93;
       const c=e?(dir<0?292:833):(dir<0?219:554);
-      kudu(f,x,9.99,4.339,2.64,3.26,e?[c-53,255,c+53,366]:[c-41,158,c+41,272],.69);
+      if(e)kudu(f,x,9.99,4.339,2.64,3.26,[c-53,255,c+53,366],.69);
+      else kudu(f,x,10.184,4.339,2.64,3.066,[c-41,180,c+41,277],.69);
     }
-    kudu(f,0,12.04,4.498,2.93,2.98,e?[504,209,624,323]:[340,120,431,201],1.52);
-    kudu(f,0,14.88,3.772,2.22,2.39,e?[521,120,609,207]:[351,62,420,122],1.38);
+    if(e){
+      kudu(f,0,12.04,4.498,2.93,2.98,[504,209,624,323],1.52);
+      kudu(f,0,14.88,3.772,2.22,2.39,[521,120,609,207],1.38);
+    }else{
+      // Register the bottom of each west arch to its own lintel.
+      kudu(f,0,12.225,4.498,2.93,2.745,[343,124,427,201],1.52);
+      kudu(f,0,15.035,3.772,2.22,2.19,[352,76,418,127],1.38);
+    }
   }
 
   // A long tiled shala with a straight ridge. The two gable ends are
@@ -459,7 +536,7 @@ export function buildRajarajan(T,root,{put,block,materials}){
         westUV(mix(240,529,u),mix(83,40,sin(a)));
       return [(u-.5)*11.4,17.16+2.9*sin(a),2.35*cos(a),...uv];
     });
-    kudu(f,0,17.12,2.645,2.518,2.918,f.s>0?[512,38,614,134]:[350,21,422,87],2.69);
+    kudu(f,0,17.12,2.645,2.518,2.918,f.s>0?[512,38,614,134]:[351,20,420,80],2.69);
   }
   for(const s of [-1,1]){
     const end=A.group(gate,0,0,0,s*PI/2);

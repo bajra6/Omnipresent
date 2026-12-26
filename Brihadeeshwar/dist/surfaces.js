@@ -19,6 +19,22 @@ export function stoneMaterial(T, asset, normalStrength, repeats = 1) {
   });
 }
 
+// Desaturate the naturally pink scan to weathered grey-brown granite.
+// Retain its mineral grain and map all exposed edges in the same palette.
+export function dressGranite(material){
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      vec3 mineral=texture2D(map, vMapUv*2.38).rgb;
+      vec3 stain=texture2D(map, vMapUv*.34+vec2(.28,.71)).rgb;
+      float l=dot(mineral,vec3(.35,.52,.13));
+      float m=dot(stain,vec3(.35,.52,.13));
+      vec3 tone=vec3(.225+.52*l+.48*m)+.112*(mineral-vec3(l));
+      diffuseColor.rgb*=tone;
+    `);
+  };
+  return material;
+}
+
 // Bake each masonry face into a single static batch. Absolute dimensions keep
 // the mortar courses level across adjoining pieces, even on rotated walls.
 export function masonry(T, box, material, matrices, colors, jointed) {
@@ -51,6 +67,7 @@ export function masonry(T, box, material, matrices, colors, jointed) {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
   const surface = material.clone();
   surface.vertexColors = true;
+  if(material.userData.granite)dressGranite(surface);
   const mesh = new T.Mesh(geometry, surface);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;

@@ -1,9 +1,9 @@
 import { stoneMaterial } from './surfaces.js';
 
 function courtyardFloor(T, obstacles) {
-  const ground = new T.PlaneGeometry(256, 256, 384, 384);
+  const ground = new T.PlaneGeometry(256, 272, 384, 408);
   ground.rotateX(-Math.PI/2);
-  ground.translate(0,0,16);
+  ground.translate(0,0,10);
   const points = ground.attributes.position;
   const colors = new Float32Array(points.count * 3);
   colors.fill(1);
@@ -12,8 +12,8 @@ function courtyardFloor(T, obstacles) {
     const reach = Math.min(2.6, .8 + Math.min(box.maxX-box.minX, box.maxZ-box.minZ));
     const firstColumn = Math.max(0, Math.floor((128 + box.minX - reach) * 1.5));
     const lastColumn = Math.min(384, Math.ceil((128 + box.maxX + reach) * 1.5));
-    const firstRow = Math.max(0, Math.floor((112 + box.minZ - reach) * 1.5));
-    const lastRow = Math.min(384, Math.ceil((112 + box.maxZ + reach) * 1.5));
+    const firstRow = Math.max(0, Math.floor((126 + box.minZ - reach) * 1.5));
+    const lastRow = Math.min(408, Math.ceil((126 + box.maxZ + reach) * 1.5));
     for (let row = firstRow; row <= lastRow; row++) {
       for (let col = firstColumn; col <= lastColumn; col++) {
         const i = row * 385 + col;
@@ -39,9 +39,9 @@ export function buildEnvironment(T, scene, obstacles, shadowSize) {
   let seed = 84619;
   const random = () => ((seed = (Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
   scene.add(courtyardFloor(T, obstacles));
-  const hemi = new T.HemisphereLight(0xe2edff, 0xd8b699, 1.94);
-  const sun = new T.DirectionalLight(0xffe8c9, 3.05);
-  sun.position.set(-126, 127.5, 129.5);
+  const hemi = new T.HemisphereLight(0xc6ccff, 0xe5af8c, 1.32);
+  const sun = new T.DirectionalLight(0xffaa65, 2.36);
+  sun.position.set(-98, 18.9, -149);
   sun.target.position.set(0, 0, 26);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
@@ -49,22 +49,58 @@ export function buildEnvironment(T, scene, obstacles, shadowSize) {
   sun.shadow.normalBias = .025;
   sun.shadow.bias = -.00008;
   scene.add(hemi, sun, sun.target);
-  scene.fog = new T.FogExp2(0xe9ded1, .0032);
-  scene.background = new T.Color(0xb4cde1);
+  scene.fog = new T.FogExp2(0xb69aad, .0046);
+  scene.background = new T.Color(0x876e84);
   const panorama = new T.TextureLoader().load(new URL('./textures/sky.jpg', import.meta.url).href);
   panorama.colorSpace = T.SRGBColorSpace;
   const dome = new T.Mesh(
     new T.SphereGeometry(330, 64, 32),
-    new T.MeshBasicMaterial({map:panorama, side:T.BackSide, depthWrite:false, fog:false, toneMapped:false})
+    new T.ShaderMaterial({
+      uniforms:{panorama:{value:panorama}},
+      side:T.BackSide,depthWrite:false,toneMapped:false,
+      vertexShader:`
+        varying vec3 ray;
+        void main(){
+          ray=position;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        uniform sampler2D panorama;
+        varying vec3 ray;
+        void main(){
+          vec3 dir=normalize(ray);
+          vec3 sunDir=normalize(vec3(-.56,.108,-1.));
+          float h=max(0.,dir.y);
+          float toward=max(0.,dot(dir,sunDir));
+          // Remap the photographed cloud cover to a lower band of sky.
+          // Suppress the original midday hotspot by using cloud density.
+          vec2 p=vec2(fract(.68+atan(dir.x,-dir.z)/6.2831853),
+                      .5+asin(clamp(h,0.,1.))/3.14159265);
+          p.y+=.096*sin((p.y-.5)*6.2831853);
+          vec3 photo=texture2D(panorama,p).rgb;
+          float cloud=smoothstep(.09,.95,photo.r+.22*photo.g);
+          vec3 sky=mix(vec3(.30,.23,.32),vec3(.99,.44,.15),pow(toward,3.));
+          sky=mix(sky,vec3(.105,.114,.24),smoothstep(.015,.48,h));
+          sky=mix(sky,vec3(.013,.026,.084),smoothstep(.26,.96,h));
+          vec3 vapour=mix(vec3(.102,.077,.131),vec3(.96,.315,.141),
+                          (.23+.77*toward)*exp(-2.8*h));
+          vapour*=.65+.62*photo.r;
+          vec3 color=mix(sky,vapour,.8*cloud);
+          color+=vec3(1.,.44,.17)*(.46*pow(toward,19.)+.72*pow(toward,270.));
+          color+=vec3(.8,.71,.49)*(1.-smoothstep(.007,.009,length(dir-sunDir)));
+          gl_FragColor=vec4(color,1.);
+          #include <colorspace_fragment>
+        }`
+    })
   );
-  dome.rotation.y = Math.PI;
+  panorama.wrapS=T.RepeatWrapping;
   dome.renderOrder = -1;
   scene.add(dome);
   // Palms outside the enclosure silhouette the low horizon.
   const trunks=[],fronds=[],dummy=new T.Object3D();
   for(let i=0;i<85;i++){
     let x=(random()-.5)*168,z=(random()-.5)*185;
-    if(Math.abs(x)<74&&z>-85&&z<145)x=(x<0?-1:1)*(75+random()*11);
+    if(Math.abs(x)<74&&z>-121&&z<145)x=(x<0?-1:1)*(75+random()*11);
     const h=6+random()*7;dummy.position.set(x,h*.5,z);dummy.rotation.set(0,0,0);dummy.scale.set(.22,h,.22);dummy.updateMatrix();trunks.push(dummy.matrix.clone());
     for (let k=0;k<16;k++) {
       const angle=k*2.4+random()*.24;

@@ -1,8 +1,8 @@
 import {carveNandi} from './nandi-stone.js';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
-export const pavilionZ=22;
-const rise=.165, run=.31, steps=7, deck=rise*steps;
+export const pavilionZ=20.4;
+const rise=.165, run=.31, steps=7, deck=.36+rise*steps;
 export function pavilionHeight(x,z){
   const outside=Math.max(Math.abs(x)-4.92,Math.abs(z-pavilionZ)-5.4);
   return Math.max(0,Math.min(deck,deck-outside*rise/run));
@@ -250,12 +250,12 @@ export function buildPavilion(T,root,{put,block,pillars,face,figure,friezeCourse
     for(let j=0;j<slabs;j++){
       const x=(j+.5)*w/slabs-w/2;
       for(const s of [-1,1]){
-        box(x,(i+.5)*rise,s*(d-run)/2,w/slabs-.005,rise,run,i%2?light:sand);
-        box(s*(w-run)/2,(i+.5)*rise,x*(d-2*run)/w,run,rise,(d-2*run)/slabs-.005,sand);
+        box(x,.36+(i+.5)*rise,s*(d-run)/2,w/slabs-.005,rise,run,i%2?light:sand);
+        box(s*(w-run)/2,.36+(i+.5)*rise,x*(d-2*run)/w,run,rise,(d-2*run)/slabs-.005,sand);
       }
     }
-    box(0,(i+.5)*rise,0,w-2*run,rise,d-2*run,sand);
-    box(0,(i+.5)*rise-.012,0,w-.045,rise-.024,d-.045,grey);
+    box(0,.36+(i+.5)*rise,0,w-2*run,rise,d-2*run,sand);
+    box(0,.36+(i+.5)*rise-.012,0,w-.045,rise-.024,d-.045,grey);
   }
   box(0,deck+.071,-.22,3.54,.142,6.69,grey);
   box(0,deck+.168,-.22,3.38,.052,6.54,'#635143');

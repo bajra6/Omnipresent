@@ -1,3 +1,4 @@
+import {shikhara} from './vimana.js';
 import {ashlar,buildEnds} from './gate-stone.js';
 import {courts} from './precincts.js';
 
@@ -378,58 +379,12 @@ function buildRoof(T,A,gate,faces,west,granite,box,put,z){
 
 // Main sanctuary. This tower has a single octagonal shikhara and kalasha,
 // distinct from the elongated roof above the outer gateway.
-export function buildVimanaCrown(T,root,x,y,z,materials,nandi){
+export function buildVimanaCrown(T,root,x,y,z,materials,nandi,map){
   const A=atelier(T,root),crown=A.group(root,x,y,z);
+  crown.scale.y=(65.8-y)/8.51;
   crown.name='Sri Vimana · octagonal shikhara';
-  const photo=A.photo('vimana-crown',0xece9e1,.016);
-  photo.emissive.set(0x989b9c);
-  const bullShape=miniature(T,nandi);
-  const stone=materials.trim.clone();stone.color.set(0xc7a882);
-  const brass=new T.MeshStandardMaterial({color:0xdda035,metalness:.43,roughness:.32});
-  const rim=new T.MeshStandardMaterial({color:0x563b1e,metalness:.46,roughness:.46});
-  const oct=(points)=>A.lathe(crown,stone,points,0,0,0,8).rotation.y=PI/8;
-  A.add(crown,new T.BoxGeometry(7.82,.45,7.82),stone,0,.15,0);
-  oct([[3.41,.31],[3.54,.49],[3.55,.66],[3.31,.83],[3.31,2.04],[3.67,2.14],
-    [3.85,2.38],[3.73,2.55],[3.6,2.65],[3.55,2.84],[3.4,2.92]]);
-  const rAt=v=>3.63*Math.sqrt(max(.001,1-v*v));
-  for(let i=0;i<8;i++){
-    const panel=A.group(crown,0,0,0,i*PI/4);
-    // Eight planar facets carrying the lozenge tiles and applied pendants.
-    A.surface(panel,photo,40,40,(u,v)=>{
-      const r=rAt(v),a=(u-.5)*2;
-      return [a*r*sin(PI/8),2.8+3.04*v,r*cos(PI/8),
-        (323+82*(u-.5))/870,(333-v*82-17*(u-.5))/696];
-    });
-    A.surface(panel,photo,40,16,(u,v)=>[(u-.5)*2.72,.58+1.53*v,3.12,
-      (470+97*(u-.5))/870,(523-v*76)/696]);
-    const large=i%2===0;
-    const size=large?2.9:1.78;
-    // Relief follows the feathered crest and the scrolls of the real kudu.
-    const edge=v=>profile([[0,.94],[.24,1],[.45,.91],[.62,.71],[.8,.49],[1,.018]],v);
-    const crest=(u,v)=>{
-      const a=(2*u-1)*edge(v);
-      const d=.21*bell(Math.hypot(a,(v-.21)*2)-.55,.21)+.23*bell(v-.64,.15);
-      return [a*size*.5,2.38+v*size*1.08,3.53-.72*v*v+d,
-        (478+78*a)/870,(397-163*v)/696];
-    };
-    A.surface(panel,photo,44,48,crest);
-    for(const s of [0,1])A.surface(panel,stone,2,40,(u,v)=>{
-      const p=crest(s,v);p[2]-=1.08*(s?u:1-u);p[3]=u*.46;p[4]=v;return p;
-    });
-    // Pairs of couchant bulls guard the corners of the square platform.
-    if(large)for(const side of [-1,1]){
-      const bull=A.add(panel,bullShape,stone,side*2.67,.372,3.41);
-      bull.scale.setScalar(.225);
-      bull.rotation.y=-side*PI/2;
-    }
-  }
-  oct([[.98,5.71],[.87,5.9],[.63,6.02],[.48,6.05]]);
-  A.lathe(crown,brass,[[.27,0],[.37,.1],[.39,.19],[.24,.29],[.33,.36],[.51,.48],
-    [.614,.65],[.64,.79],[.614,.96],[.53,1.08],[.27,1.19],[.23,1.23],[.29,1.32],
-    [.3,1.43],[.19,1.51],[.34,1.59],[.32,1.76],[.17,2.14],[.06,2.39],[0,2.52]],0,5.99,0,56);
-  for(const [r,h] of [[.642,6.8],[.367,7.56]])A.lathe(crown,rim,[[r-.02,0],[r,.022],[r,.062],[r-.04,.092]],0,h,0,48);
+  shikhara(T,A,crown,miniature(T,nandi),map,materials.trim);
 }
-
 
 // West approach. A paved central walk separates two lightly worn lawns.
 // The path and the low edging stay walkable, with openings at both ends.

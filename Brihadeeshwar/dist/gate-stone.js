@@ -1,3 +1,4 @@
+import {dressGranite} from './surfaces.js';
 // Static geometry for the entrance towers. All dimensions in metres.
 // This is kept local to the gates so the rest of the courtyard can continue
 // to use its lighter instanced masonry.
@@ -70,6 +71,7 @@ export function ashlar(T,gate,materials,put,z,base){
           diffuseColor.rgb *= 0.91 + 0.25*fines.g;
         `);
       };
+      if(mat.userData.granite)dressGranite(mat);
       mesh(T,gate,mat,p,uv,idx,n,c).name='Dressed granite - '+kind;
     }
   };
@@ -122,6 +124,18 @@ export function reliefBatch(T,parent,mat,stone){
     returns?.finish();
     if(!idx.length)return;
     const material=mat.clone();material.vertexColors=true;
+    if(mat.userData.reliefStone){
+      // Keep the local contrast of chisel marks while removing the baked
+      // colour cast of the original sunlit or shaded elevation.
+      material.emissive.set(0x4b453e);
+      material.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+          vec3 reliefSample=texture2D(map,vMapUv).rgb;
+          float luma=dot(reliefSample,vec3(.4,.48,.12));
+          diffuseColor.rgb *= vec3(.82,.604,.412)*(.082+.769*sqrt(luma));
+        `);
+      };
+    }
     return mesh(T,parent,material,p,uv,idx,null,colors);
   }
   return {grid,shell,finish};
