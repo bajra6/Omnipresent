@@ -1,5 +1,5 @@
 import {buildCloister} from './cloister.js';
-import {buildOuterWalls} from './precincts.js';
+import {buildCompound} from './compound.js';
 import {buildKeralantakan,buildVimanaCrown} from './keralantakan.js';
 import {buildRajarajan} from './rajarajan.js';
 import {buildMaratha} from './maratha.js';
@@ -153,7 +153,7 @@ export function buildArchitecture(THREE, scene) {
   buildRajarajan(THREE,root,{put,block,materials});
   buildCloister(THREE,root,{put:dressed,materials,block,geometries});
   buildCourt(THREE,root,kit);
-  buildOuterWalls(put,block);
+  buildCompound(THREE,root,{materials,put,block});
   buildKeralantakan(THREE,root,{materials,block,put});
   buildMaratha(THREE,root,block,materials);
   for(const {form,mat,matrices,colors} of batches.values()){

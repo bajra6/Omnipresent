@@ -1,9 +1,9 @@
 import {crown} from './maratha-reliefs.js';
 
-import {courts} from './precincts.js';
-const PI=Math.PI, center=courts[0].east, front=3, spring=6.39, radius=2.03;
+import {maratha} from './precincts.js';
+const PI=Math.PI, center=maratha.east, front=3, spring=6.39, radius=2.03;
 
-// The Maratha gateway and Keralantakan tower are separate buildings.
+// The entrance facade meets the two returns of the Keralantakan wall.
 // Dimensions are estimated from the opening and the east elevation photos.
 export function buildMaratha(T,root,block,materials){
   const gate=new T.Group();
@@ -51,7 +51,6 @@ export function buildMaratha(T,root,block,materials){
   const black=new T.MeshStandardMaterial({color:0x241e1a,roughness:.76,metalness:.25});
   const dark=lime.clone();dark.color.set(0x675349);
   const lip=lime.clone();lip.color.set(0xd5e4e6);
-  const wall=materials.wall.clone();wall.color.set(0x908786);
   const glass=new T.MeshStandardMaterial({color:0x9f9889,roughness:.32,metalness:.25});
   function add(g,m,x=0,y=0,z=0){
     const obj=new T.Mesh(g,m);
@@ -65,7 +64,7 @@ export function buildMaratha(T,root,block,materials){
     const {position:p,normal:n,uv}=g.attributes;
     for(let i=0;i<p.count;i++){
       const a=p.getX(i)+x,b=p.getY(i)+y,c=p.getZ(i)+z;
-      const unit=m===chisel?2.4:m===wall?8:5.85;
+      const unit=m===chisel?2.4:5.85;
       if(Math.abs(n.getZ(i))>.65)uv.setXY(i,(a+.16*c)/unit,b/unit);
       else if(Math.abs(n.getY(i))>.7)uv.setXY(i,a/unit,-c/unit);
       else uv.setXY(i,c/unit,b/unit);
@@ -127,12 +126,6 @@ export function buildMaratha(T,root,block,materials){
       }
       molding(spiral,.046,lip);
     }
-    // Outer enclosure and the lower, weather-darkened defensive walls.
-    box(s*39.45,2.35,-.44,63.3,4.7,1.46,wall);
-    box(s*39.45,5.02,-.44,63.3,.64,1.44,chisel);
-    box(s*39.45,5.38,-.44,63.43,.155,1.62,chisel);
-    block(s*39.45,center-.44,63.3,1.46);
-    for(let i=0;i<10;i++)box(s*(8.35+1.26*i),4.48,.303,.11,.14,.035,black);
     box(s*7.31,6.83,front-.24,1.095,.27,.62);
     box(s*7.31,6.962,front-.24,1.15,.065,.73,lip);
     box(s*3.78,8.14,front-.185,.885,.14,.57);

@@ -1,8 +1,8 @@
-import {courts} from './precincts.js';
+import {inner} from './precincts.js';
 
 // Survey axes: east is +Z. The plan's Rajarajan threshold stays at Z=56.
 // Its 872 x 434 pixel rectangle is dimensioned 150 x 75 metres.
-const {east,west,halfWidth,portal}=courts[2];
+const {east,west,halfWidth,portal}=inner;
 export const onPlan=(px,py)=>[(781-py)*75/434,east+(px-1258)*150/872];
 
 export function cloisterHeight(x,z){

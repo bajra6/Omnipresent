@@ -1,4 +1,4 @@
-import {courts,withinWorld,locationName} from './precincts.js';
+import {outerOutline,innerOutline,gates,maratha,withinWorld,locationName} from './precincts.js';
 import {courtyardHeight} from './court.js';
 import {templeHeight} from './halls.js';
 import {cloisterHeight} from './cloister.js';
@@ -12,8 +12,8 @@ const ground=(x,z)=>courtyardHeight(x,z,templeHeight(x,z));
 const el=id=>document.getElementById(id);
 const canvas=el('world'), panel=el('panel');
 const views=[
-  {name:'Maratha entrance',x:0,z:136.9,yaw:0,pitch:.253},
-  {name:'Keralantakan east',x:0,z:114.9,yaw:0,pitch:.318},
+  {name:'Maratha entrance',x:0,z:maratha.east+21,yaw:0,pitch:.29},
+  {name:'Keralantakan east',x:0,z:maratha.east-3.98,yaw:0,pitch:.813,lens:96},
   {name:'Outer courtyard',x:12,z:77,yaw:-.5,pitch:.22},
   {name:'Rajarajan east',x:0,z:80.2,yaw:0,pitch:.357,frameGate:true},
   {name:'Eastern courtyard',x:14,z:42,yaw:-.23,pitch:.32},
@@ -21,14 +21,14 @@ const views=[
   {name:'North cloister',x:34.64,z:-8,yaw:0,pitch:.013},
   {name:'Behind the vimana',x:-6,z:-82,yaw:2.908,pitch:.51},
   {name:'Keralantakan west',x:0,z:61.4,yaw:Math.PI,pitch:.338},
-  {name:'Outer rampart',x:65.5,z:69,yaw:-.1,pitch:.04},
+  {name:'Outer rampart',x:40.4,z:44,yaw:.057,pitch:.087},
   {name:'Vimana crown',x:-31,z:30,yaw:Math.atan2(31,86),pitch:Math.atan2(57.5,Math.hypot(31,86)),lens:8.6},
   {name:'Rajarajan west',x:0,z:31.7,yaw:Math.PI,pitch:.357,frameGate:true},
   {name:'Rajarajan south',x:-31,z:35.5,yaw:2.154,pitch:.254,lens:43},
   {name:'Rajarajan north',x:31,z:76.5,yaw:-.987,pitch:.254,lens:43},
   {name:'Rajarajan guardians',x:-3.38,z:67.6,yaw:-.323,pitch:.52},
   {name:'Keralantakan south',x:-33,z:63,yaw:2.172,pitch:.286,lens:46},
-  {name:'Keralantakan north',x:33,z:109,yaw:-.969,pitch:.286,lens:46},
+  {name:'Keralantakan north',x:32,z:76,yaw:-1.874,pitch:.295,lens:51},
   {name:'Entrance porch',x:0,z:10,yaw:0,pitch:0.255},
   {name:'Mukha mandapa',x:0,z:-8.22,yaw:0,pitch:0.093},
   {name:'Maha mandapa',x:0,z:-24,yaw:0,pitch:0},
@@ -47,6 +47,7 @@ const views=[
   {name:'Vimana east porch',x:-26,z:-4,yaw:Math.atan2(26,35),pitch:.402,lens:32},
   {name:'Vimana and halls',x:24,z:1,yaw:Math.atan2(-24,34),pitch:.384,lens:64},
   {name:'Mandapa stonework',x:-19,z:-19,yaw:Math.atan2(19,5),pitch:.214,lens:49},
+  {name:'Compound from above',x:0,z:maratha.east+21,yaw:0,pitch:-.443,lens:54,aerial:true},
 ];
 function start(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -70,7 +71,8 @@ function start(){
   const player=new T.Object3D(),keys=new Set(),stick={x:0,y:0};
   let yaw,pitch,last=0,frameTime=0,frameCount=0;
   let pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.65);
-  let lens=0,frameGate=false;
+  let lens=0,frameGate=false,overhead=false;
+  const walkingFog=scene.fog.density;
   function resize(){
     dirty=true;
     renderer.setPixelRatio(pixelRatio);
@@ -87,9 +89,11 @@ function start(){
   }
   new ResizeObserver(resize).observe(canvas);resize();
   function teleport(v){
+    overhead=!!v.aerial;
+    scene.fog.density=overhead ? .00312 : walkingFog;
     if(lens!==(v.lens||0)||frameGate!==!!v.frameGate){lens=v.lens||0;frameGate=!!v.frameGate;resize();}
     dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
-  const stops={'#vimana-halls':33,'#hall-stone':34,'#vimana-porch':32,'#vimana-east':30,'#vimana-corner':31,'#chandikesvara':29,'#karuvoorar':28,'#ganesha':27,'#subramanya':26,'#nataraja':25,'#amman':24,'#sanctum':21,'#gallery':22,'#south':23,'#porch':17,'#mukha':18,'#maha':19,'#antarala':20,'#cloister':6,'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
+  const stops={'#compound':35,'#maratha':0,'#vimana-halls':33,'#hall-stone':34,'#vimana-porch':32,'#vimana-east':30,'#vimana-corner':31,'#chandikesvara':29,'#karuvoorar':28,'#ganesha':27,'#subramanya':26,'#nataraja':25,'#amman':24,'#sanctum':21,'#gallery':22,'#south':23,'#porch':17,'#mukha':18,'#maha':19,'#antarala':20,'#cloister':6,'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
     '#rajarajan':3,'#rajarajan-east':3,'#rajarajan-west':11,'#rajarajan-south':12,'#rajarajan-north':13,'#rajarajan-guardians':14,
     '#keralantakan-south':15,'#keralantakan-north':16};
   const followLink=()=>teleport(views[stops[location.hash] ?? 0]);
@@ -106,16 +110,14 @@ function start(){
       ctx.fillRect(sx(o.maxZ),sy(o.maxX),Math.max(1,sx(o.minZ)-sx(o.maxZ)),Math.max(1,sy(o.minX)-sy(o.maxX)));
     }
     ctx.lineWidth=1.8;ctx.strokeStyle='#6c604d';
-    for(const {halfWidth:w,west,east,portal} of courts){
+    for(const outline of [outerOutline,innerOutline]){
       ctx.beginPath();
-      for(const [z,x] of [[east,portal],[east,w],[west,w],[west,-w],[east,-w],[east,-portal]]){
-        ctx.lineTo(sx(z),sy(x));
-      }
+      for(const [z,x] of outline)ctx.lineTo(sx(z),sy(x));
       ctx.stroke();
     }
     // Numbered gates correspond to the supplied visitor map.
     ctx.font='bold 12px sans-serif';
-    for(const [number,z] of courts.map((c,i)=>[i+1,c.east])){
+    for(const [number,z] of gates.map((c,i)=>[i+1,c.east])){
       ctx.fillStyle='#594d36';ctx.beginPath();ctx.arc(sx(z),sy(0),9,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(String(number),sx(z),sy(0)+4);
     }
@@ -126,7 +128,7 @@ function start(){
   function showPanel(map){document.exitPointerLock?.();stopWalking();el('directions').hidden=map;el('mapView').hidden=!map;if(map)plan();panel.showModal();}
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
   panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
-  const mapOrder=[0,1,8,15,16,2,3,11,12,13,14,4,5,17,18,19,20,21,22,33,34,30,32,23,31,24,25,26,27,28,29,6,7,10,9];
+  const mapOrder=[35,0,1,8,15,16,2,3,11,12,13,14,4,5,17,18,19,20,21,22,33,34,30,32,23,31,24,25,26,27,28,29,6,7,10,9];
   for(const i of mapOrder){const v=views[i];const button=document.createElement('button');button.textContent=v.name;button.onclick=()=>{teleport(v);panel.close();canvas.focus();};el('locations').append(button);}
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown',e=>{if(panel.open||e.ctrlKey||e.metaKey||e.altKey||!valid.has(e.code))return;e.preventDefault();keys.add(e.code);el('hint').style.opacity=0;});
@@ -189,12 +191,19 @@ function start(){
     if(allowed(p.x,p.z+vz*stride))p.z+=vz*stride;
     const walking=p.x!==oldX||p.z!==oldZ;
     if(walking){
+      if(overhead){
+        overhead=false;
+        scene.fog.density=walkingFog;
+        pitch=views[0].pitch;
+        yaw=views[0].yaw;
+      }
       if(lens||frameGate){lens=0;frameGate=false;resize();}
       const diff=Math.atan2(vx,vz)-player.rotation.y;player.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*13);
       const name=locationName(p.x,p.z);
       if(el('landmark').textContent!==name)el('landmark').textContent=name;
     }
     camera.position.set(p.x,1.7+Math.max(ground(p.x,p.z),cloisterHeight(p.x,p.z),pavilionHeight(p.x,p.z)),p.z);
+    if(overhead)camera.position.set(0,77,180);
     sky.position.copy(camera.position);
     camera.rotation.set(pitch,-yaw,0,'YXZ');
   }

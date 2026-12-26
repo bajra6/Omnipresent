@@ -1,40 +1,35 @@
-// World X is north, +Z east. Modelled boundaries, in metres.
-// All wall segments are shared by rendering, collision and the visitor map.
-export const courts=[
-  {name:'Maratha entrance',halfWidth:71,west:-118,east:120,portal:7.82,height:4.7},
-  {name:'Keralantakan Tiruvasal',halfWidth:60,west:-106,east:86,portal:11.25,height:4.18},
-  {name:'Rajarajan Tiruvasal',halfWidth:37.5,west:-94,east:56,portal:8.05,height:3.9}
+// X runs north, +Z runs east. The outer gateway projects from the enclosure.
+// Estimate the short return length from the spacing of the two towers in compound.png.
+export const outer={name:'Keralantakan Tiruvasal',halfWidth:51,west:-107,east:86,portal:11.96};
+export const inner={name:'Rajarajan Tiruvasal',halfWidth:37.5,west:-94,east:56,portal:8.05};
+export const maratha={name:'Maratha entrance',east:outer.east+13.4,portal:7.82};
+export const gates=[maratha,outer,inner];
+
+// The ends of the cross wall meet the sides of Keralantakan. Each return
+// steps inward from there to the shoulder of the smaller Maratha arch.
+const {halfWidth:w,east,west,portal}=outer;
+export const shoulder=9.31;
+export const outerOutline=[
+  [maratha.east,maratha.portal],[maratha.east,shoulder],[east,shoulder],
+  [east,w],[west,w],[west,-w],[east,-w],[east,-shoulder],
+  [maratha.east,-shoulder],[maratha.east,-maratha.portal]
+];
+export const innerOutline=[
+  [inner.east,inner.portal],[inner.east,inner.halfWidth],[inner.west,inner.halfWidth],
+  [inner.west,-inner.halfWidth],[inner.east,-inner.halfWidth],[inner.east,-inner.portal]
 ];
 
-export function buildOuterWalls(put,block){
-  for(const [i,court] of courts.slice(0,2).entries()){
-    const {halfWidth:w,west,east,portal,height:h}=court;
-    const wall=(x,z,width,depth)=>{
-      put('box',x,h/2,z,width,h,depth,i?'#96826d':'#77695b','wall');
-      put('box',x,.235,z,width+.19,.47,depth+.19,'#776251');
-      put('box',x,h+.105,z,width+.12,.21,depth+.12,'#a18e76');
-      block(x,z,width+.19,depth+.19);
-    };
-    for(const s of [-1,1]){
-      wall(w*s,(west+east)/2,.97,east-west+.97);
-      // The existing Maratha front has a separate weathered parapet.
-      if(i)wall(s*(w+portal)/2,east,w-portal,1.06);
-    }
-    wall(0,west,2*w,.97);
-  }
-}
-
 export function withinWorld(x,z){
-  const outer=courts[0];
-  return Math.abs(x)<outer.halfWidth-.78 && z>outer.west+.78 && z<outer.east+19.3;
+  return Math.abs(x)<w-.78 && z>west+.78 && z<maratha.east+28;
 }
 
 export function locationName(x,z){
   const side=Math.abs(x);
-  if(z>courts[0].east-4 || side>60 || z< -106)return z>courts[0].east-4?'Maratha entrance':'Outer rampart';
-  if(z>99)return 'Entrance court';
-  if(z>80)return 'Keralantakan Tiruvasal';
-  if(z>62 || side>37.5 || z< -94)return 'Outer courtyard';
+  if(z>maratha.east-3.1 && side<shoulder)return 'Maratha entrance';
+  if(z>east+5.1)return side<shoulder?'Entrance passage':'Eastern approach';
+  if(z>east-6&&side<portal)return outer.name;
+  if(side>inner.halfWidth || z<inner.west)return 'Outer rampart';
+  if(z>62)return 'Outer courtyard';
   if(z>51)return 'Rajarajan Tiruvasal';
   if(x>17 && x<31 && z>36 && z<44)return 'Nataraja mandapa';
   if(x>18 && x<32 && z< -52 && z> -82)return 'Subramanya shrine';

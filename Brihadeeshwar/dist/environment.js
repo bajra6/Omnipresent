@@ -36,8 +36,6 @@ function courtyardFloor(T, obstacles) {
 }
 
 export function buildEnvironment(T, scene, obstacles, shadowSize) {
-  let seed = 84619;
-  const random = () => ((seed = (Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
   scene.add(courtyardFloor(T, obstacles));
   const hemi = new T.HemisphereLight(0xc6ccff, 0xe5af8c, 1.32);
   const sun = new T.DirectionalLight(0xffaa65, 2.36);
@@ -96,37 +94,5 @@ export function buildEnvironment(T, scene, obstacles, shadowSize) {
   panorama.wrapS=T.RepeatWrapping;
   dome.renderOrder = -1;
   scene.add(dome);
-  // Palms outside the enclosure silhouette the low horizon.
-  const trunks=[],fronds=[],dummy=new T.Object3D();
-  for(let i=0;i<85;i++){
-    let x=(random()-.5)*168,z=(random()-.5)*185;
-    if(Math.abs(x)<74&&z>-121&&z<145)x=(x<0?-1:1)*(75+random()*11);
-    const h=6+random()*7;dummy.position.set(x,h*.5,z);dummy.rotation.set(0,0,0);dummy.scale.set(.22,h,.22);dummy.updateMatrix();trunks.push(dummy.matrix.clone());
-    for (let k=0;k<16;k++) {
-      const angle=k*2.4+random()*.24;
-      dummy.position.set(x,h,z);
-      dummy.rotation.set(0,angle,(k%4)*.23-.33,'YXZ');
-      dummy.scale.setScalar(.82+random()*.52);
-      dummy.updateMatrix();
-      fronds.push(dummy.matrix.clone());
-    }
-  }
-  function instances(geometry,material,matrices){const m=new T.InstancedMesh(geometry,material,matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));scene.add(m);}
-  instances(new T.CylinderGeometry(.68,1,1,7),new T.MeshLambertMaterial({color:0x7b6c51}),trunks);
-  const verts=[];
-  function rib(t) {
-    return [4.4*t, 1.55*Math.sin(Math.PI*t)-t*.9, 0];
-  }
-  for (let i=0;i<26;i++) {
-    const u=i/26;
-    const a=rib(u), b=rib((i+1)/26);
-    const width=.73*Math.sin(Math.PI*(.04+u*.96))**.7;
-    for (const side of [-1,1]) {
-      const tip=[a[0]+.5, a[1]-.34, side*width];
-      const next=[tip[0]+.115,tip[1]+(b[1]-a[1])-.07,side*width*.97];
-      verts.push(...a,...b,...tip,...tip,...b,...next);
-    }
-  }
-  const leaf=new T.BufferGeometry();leaf.setAttribute('position',new T.Float32BufferAttribute(verts,3));leaf.computeVertexNormals();instances(leaf,new T.MeshLambertMaterial({color:0x526037,side:T.DoubleSide}),fronds);
   return dome;
 }

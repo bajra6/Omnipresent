@@ -1,5 +1,5 @@
 import {ashlar,buildEnds,reliefBatch,torana} from './gate-stone.js';
-import {courts} from './precincts.js';
+import {inner} from './precincts.js';
 import {atelier} from './keralantakan.js';
 
 const {PI,sin,cos,abs}=Math;
@@ -110,7 +110,7 @@ function guardian(T,f,dir,stone){
 }
 
 export function buildRajarajan(T,root,{put,block,materials}){
-  const A=atelier(T,root),z=courts[2].east,gate=A.group(root,0,0,z);
+  const A=atelier(T,root),z=inner.east,gate=A.group(root,0,0,z);
   gate.name='Rajarajan Tiruvasal';
   const east=A.photo('rajarajan-east',0xc4c5c6,.012);
   const west=A.photo('rajarajan-west',0xe1d6cb,.014);
@@ -151,7 +151,7 @@ export function buildRajarajan(T,root,{put,block,materials}){
     };
     // Face the courtyard side of the adjoining wall with broad granite
     // courses. Keep the coping, approach face and collision line intact.
-    const length=courts[2].halfWidth-11.34;
+    const length=inner.halfWidth-11.34;
     for(const [i,[lo,hi]] of [[0,.367],[.367,1.294],[1.294,2.26],[2.26,3.198],[3.198,3.84]].entries()){
       const count=i%2?12:14;
       const cut=j=>length*(j===0||j===count?j:j+.139*sin(j*71.3+dir+i*23.5))/count;

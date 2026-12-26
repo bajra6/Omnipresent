@@ -1,6 +1,6 @@
 import {shikhara} from './vimana.js';
 import {ashlar,buildEnds} from './gate-stone.js';
-import {courts} from './precincts.js';
+import {outer} from './precincts.js';
 
 const {sin,cos,PI,abs,max,min,pow}=Math;
 const TAU=2*PI;
@@ -136,7 +136,7 @@ function graniteBays(A,gate,s,footing,box){
 }
 
 export function buildKeralantakan(T,root,{materials,block,put}){
-  const z=courts[1].east;
+  const z=outer.east;
   const A=atelier(T,root),gate=A.group(root,0,0,z);
   gate.name='Keralantakan · outer gopuram';
   const west=A.photo('keralantakan-west',0xdad1c6,.033);
@@ -306,7 +306,7 @@ export function buildKeralantakan(T,root,{materials,block,put}){
   }
   buildEnds(T,A,gate,granite,profiles);
   buildRoof(T,A,gate,faces,west,granite,box,put,z);
-  garden(T,A,gate,box,put,z,block);
+  garden(box,put,z,block);
   box.finish();
 }
 
@@ -386,28 +386,10 @@ export function buildVimanaCrown(T,root,x,y,z,materials,nandi,map){
   shikhara(T,A,crown,miniature(T,nandi),map,materials.trim);
 }
 
-// West approach. A paved central walk separates two lightly worn lawns.
+// The central walk and railings align with the lawns in compound.js.
 // The path and the low edging stay walkable, with openings at both ends.
-function garden(T,A,gate,box,put,z,block){
-  const grass=new T.TextureLoader().load(new URL('./textures/outer-lawn.jpg',import.meta.url).href);
-  grass.colorSpace=T.SRGBColorSpace;
-  grass.wrapS=grass.wrapT=T.RepeatWrapping;
-  grass.repeat.set(5.7,4.2);
-  grass.anisotropy=8;
-  const turf=new T.MeshStandardMaterial({map:grass,bumpMap:grass,bumpScale:.014,color:0xb8ba9a,roughness:1});
-  turf.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      vec3 patchColor=texture2D(map,vMapUv*.126+vec2(.31,.04)).rgb;
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.159,.097,.047),
-        .47*smoothstep(.17,.44,patchColor.r));
-    `);
-  };
+function garden(box,put,z,block){
   for(const side of [-1,1]){
-    const g=new T.PlaneGeometry(25.3,18.9);
-    g.rotateX(-PI/2);
-    const lawn=A.add(gate,g,turf,side*14.87,.026,-15.63);
-    lawn.castShadow=false;
     for(let i=0;i<21;i++)box(side*2.13,.066,-6.63-i*.9,.179,.134,.894,'#bfa482');
 
     // Dark painted railings, with short gaps where the paths cross.
