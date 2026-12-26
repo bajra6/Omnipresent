@@ -1,35 +1,9 @@
+import {batch,stonePhoto,mould,crop} from './temple-stone.js';
+import {eastPorch} from './vimana-porch.js';
+
 // Sri vimana, exterior only. Coordinates are in metres above courtyard level.
 // The horizontal cuts use the temple plan's section. Survey coordinates are
 // independent of the resolution of the locally bundled photographs.
-// Keep the vertices at every change of course even on small displays.
-// Only the horizontal sampling of fine relief varies with screen density.
-function batch(T,parent,material){
-  const p=[],uv=[],light=[],tri=[];
-  const budget=matchMedia('(pointer:coarse)').matches?.68:1;
-  function grid(nx,ny,at){
-    nx=nx>10?Math.ceil(nx*budget):nx;
-    const start=p.length/3;
-    for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-      const [x,y,z,s,t,l=1]=at(i/nx,j/ny);
-      p.push(x,y,z);uv.push(s,1-t);light.push(l,l,l);
-      const k=start+i+(nx+1)*j;
-      if(i&&j)tri.push(k-nx-2,k-nx-1,k,k-nx-2,k,k-1);
-    }
-  }
-  function finish(){
-    const geometry=new T.BufferGeometry();
-    for(const [name,values,size] of [['position',p,3],['uv',uv,2],['color',light,3]])
-      geometry.setAttribute(name,new T.Float32BufferAttribute(values,size));
-    geometry.setIndex(tri);
-    geometry.computeVertexNormals();
-    material.vertexColors=true;
-    const mesh=new T.Mesh(geometry,material);
-    mesh.castShadow=mesh.receiveShadow=true;
-    parent.add(mesh);
-  }
-  return {grid,finish};
-}
-
 const {PI,sin,cos,abs,min,max,sqrt,pow,hypot}=Math;
 const mix=(a,b,t)=>a+(b-a)*t;
 const bell=(x,s)=>Math.exp(-((x/s)**2));
@@ -40,54 +14,6 @@ function sample(rows,v){
   return mix(p,q,(v-a)/(b-a));
 }
 
-// Balance reflected colour across daylight, hazy and backlit source images.
-// Bump is secondary to physical relief. Never displace the masonry by its
-// photographic brightness, which would turn cast shadows into cavities.
-function stonePhoto(T,map,exposure,black,granite){
-  const m=new T.MeshStandardMaterial({map,roughness:.91,side:T.DoubleSide,
-    bumpMap:map,bumpScale:.026,emissiveMap:map,emissive:0x534231});
-  m.onBeforeCompile=shader=>{
-    shader.uniforms.mineralMap={value:granite};
-    shader.vertexShader='varying vec3 cutPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n cutPosition = position;');
-    shader.fragmentShader='uniform sampler2D mineralMap; varying vec3 cutPosition;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-      vec3 src = texture2D(map,vMapUv).rgb;
-      float y = dot(src,vec3(.38,.5,.12));
-      float level = max(0.0,(y-${black.toFixed(4)})*${exposure.toFixed(3)});
-      float patina = clamp(src.r-src.g,-.1,.16);
-      vec3 grain = vec3(.81,.508,.282) + vec3(.25,-.03,-.2)*patina;
-      vec2 stoneUV = vec2(cutPosition.x+cutPosition.z*.817,cutPosition.y+.21*cutPosition.z);
-      float quartz = texture2D(mineralMap,stoneUV*.64).g;
-      float stain = texture2D(mineralMap,stoneUV*.113).r;
-      diffuseColor.rgb *= grain*(.092+.91*level/(.62+level))*(.758+.648*quartz+.43*stain);
-    `).replace('#include <emissivemap_fragment>',`
-      totalEmissiveRadiance *= (.12+level/(.45+level));
-    `);
-  };
-  m.customProgramCacheKey=()=> 'temple-granite-'+exposure+'-'+black;
-  return m;
-}
-
-// A turned or polygonal section. Each row is [elevation, half-width,
-// half-depth, ambient light]. Returns and undersides use their own vertices.
-function mould(batch,origin,rows,uv,steps=4,roundness=.18){
-  const [x,z,angle]=origin,c=cos(angle),s=sin(angle);
-  const [l,t,r,b]=uv;
-  const power=a=>Math.sign(a)*pow(abs(a),roundness);
-  for(let k=0;k<4;k++){
-    const a=k*PI/2,ca=Math.round(cos(a)),sa=Math.round(sin(a));
-    batch.grid(steps,rows.length-1,(u,v)=>{
-      const q=v*(rows.length-1),i=min(rows.length-2,Math.floor(q)),f=q-i;
-      const [y,w,d,ao]=rows[i].map((value,j)=>mix(value,rows[i+1][j],f));
-      const p=2*u-1,ax=roundness===1?sin(p*PI/4):p*pow(.5,roundness*.5);
-      const az=roundness===1?cos(p*PI/4):power(sqrt(max(0,1-pow(abs(ax),2/roundness))));
-      const dx=(ax*ca+az*sa)*w,dz=(az*ca-ax*sa)*d;
-      return [x+c*dx+s*dz,y,z-s*dx+c*dz,mix(l,r,u),mix(b,t,v),ao];
-    });
-  }
-}
-
-const crop=(w,h)=>(l,t,r,b)=>[l/w,t/h,r/w,b/h];
 const close=crop(1740,1392);
 const detail=crop(582,1032);
 const front=(x,y)=>[.084+x*.562/562,.39+y*.273/426];
@@ -248,6 +174,7 @@ export function buildTalas(T,g,kit,A,Z){
     }
     y+=h;
   }
+  eastPorch({T,g,kit,Z,aged,east:sculpture,batch,stonePhoto,mould,fan});
   eastFront(sculpture,aged,tiers,Z);
   tiers.finish();sculpture.finish();aged.finish();
   dressBase(T,g,kit,Z);
@@ -346,55 +273,129 @@ function dressBase(T,g,kit,Z){
 // oblique survey the door is right of the centreline due to foreshortening.
 // Register its centre separately from the tympanum and the figure groups.
 function eastFront(east,aged,tiers,Z){
-  const jamb=close(849,917,879,1023);
-  const lintel=close(677,1044,1332,1118);
   const xform=(u,v,d,S,V,shade=1)=>[u,v,Z+d,...front(S,V),shade];
-  mould(aged,[0,Z+12.26,0],[[15.03,9.4,2.01,.61],[15.27,9.5,2.14,1],
-    [15.467,9.4,2.031,.87],[19.967,9.14,1.906,.77],[20.09,9.56,2.319,1.1],
-    [20.437,9.59,2.432,1.11],[20.68,9.485,2.249,1.06],[20.68,0,0,1]],jamb,10,.025);
-  for(const sign of [-1,1]){
-    east.grid(38,16,(u,v)=>{
-      const q=sign>0?u:1-u;
-      return xform(sign*(1.249+7.729*q),15.398+4.617*v,14.28+.24*bell(v-.302,.173),
-        sign<0?mix(273,96,q):mix(372,532,q),mix(394,301,v));
-    });
-    for(const t of [1.591,5.978,8.922]){
-      mould(aged,[sign*t,Z+14.285,0],[[15.235,.429,.57,.732],[15.78,.462,.61,1],[16.018,.31,.414,.907],
-        [19.101,.309,.412,.976],[19.217,.388,.49,1],[19.545,.46,.527,.858],
-        [19.777,.629,.592,1],[20.01,.632,.562,.819]],jamb,3,.066);
-    }
-  }
-  east.grid(12,16,(u,v)=>xform(2.68*(u-.5),15.42+4.659*v,14.337,295+52*u,388-v*64));
-  mould(aged,[0,Z+14.551,0],[[19.792,2,.667,.584],[20.261,2.34,.885,.904],
-    [20.682,2.25,.792,1.13],[20.768,.15,.28,1]],lintel,8,.076);
   // The shoulders recede in steps. The side returns are cut in solid stone.
   const bounds=[[0,9.477],[.174,9.109],[.379,8.231],[.569,7.513],[.721,6.434],
     [.814,5.28],[.891,3.465],[.926,1.881],[1,.131]];
   const outline=[[0,230],[.34,195],[.54,161],[.721,138],[.814,111],[.89,79],[.925,41],[1,4]];
+  // Source-space silhouettes on the east survey. The lower register
+  // comprises standing groups, the upper one is seated under three hoods.
+  // Sample the same projection on both sides of a ledge to keep it aligned
+  // when seen from the stair, where the panels are strongly foreshortened.
+  const groups=[
+    [129,311,384,17],[172,298,377,18],[205,303,379,15],[239,280,381,23],[284,280,356,21],
+    [594,286,367,21],[637,294,371,18],[680,298,383,19],[714,308,384,16],[748,316,383,16],
+    [262,216,280,16],[301,200,278,24],[375,209,277,15],[441,173,277,38],
+    [501,210,275,16],[550,210,277,16],[588,212,277,16],
+    [75,409,496,18],[119,404,474,16],[765,409,469,18],[804,410,471,18]
+  ];
+  function carvingDepth(px,py){
+    let h=0;
+    for(const [cx,upper,lower,r] of groups){
+      if(py<upper||py>lower||abs(px-cx)>r*1.54)continue;
+      const u=(px-cx)/r,v=(py-upper)/(lower-upper);
+      const head=bell(u,.524)*bell(v-.204,.167);
+      const torso=bell(u,.831)*bell(v-.49,.215);
+      const arms=bell(abs(u)-.819,.235)*bell(v-.398,.143);
+      const foot=upper<270?bell(u,1.022)*bell(v-.815,.148):
+        bell(abs(u)-.373,.332)*bell(v-.787,.233);
+      h=max(h,(head+torso*.83+arms*.43+foot*.745)*min(.565,r*.019));
+    }
+    for(const [x,r,y] of [[441,48,206],[378,27,217],[503,27,217]]){
+      if(py>281||abs(px-x)>r+17)continue;
+      const radius=hypot(px-x,min(py-y,0));
+      h+=.253*bell(radius-r,5.45)+.117*bell(radius-r-9,4);
+    }
+    return h;
+  }
   const face=(u,v,returnDepth=0)=>{
+    const sx=249+(u*2-1)*sample(outline,v),sy=289-206*v;
+    const px=1.65+1.74*sx,py=1.673*sy-18.64;
     const pos=u*2-1,width=sample(bounds,v),x=pos*width;
-    const contour=14.197-v*2.462-.046*x*x;
+    const shoulder=1-sqrt(max(0,1-pos*pos));
+    const contour=15.946-v*4.211-.041*x*x-1.132*shoulder;
+    const ledge=.236*bell(py-382,4.11)+.161*bell(py-278,3.34);
+    const step=.113*(Math.tanh((py-382)/2.7)+Math.tanh((py-278)/2.3));
     const arch=bell(hypot(x/2.61,(v-.518)/.422)-1,.134);
-    const relief=.437*arch+.316*bell(x,1.476)*bell(v-.677,.227)+.188*bell(sin(x*2.58),.66)*sin(v*PI);
+    const relief=carvingDepth(px,py)+step+ledge+.311*arch+.316*bell(x,1.476)*bell(v-.677,.227)+.188*bell(sin(x*2.58),.66)*sin(v*PI);
     return xform(x,20.553+12.071*v,mix(contour+relief,6.799,returnDepth),
-      249+pos*sample(outline,v),289-206*v,1-.47*returnDepth);
+      sx,sy,(1-.47*returnDepth)*(1-.26*bell(py-388,4.6)-.21*bell(py-285,3)));
   };
-  east.grid(105,66,face);
-  for(const k of [0,1])aged.grid(4,64,(u,v)=>{
-    const p=face(k,v,k?u:1-u);
-    return [...p.slice(0,3),.429+.053*u,.675+.069*v,.81];
+  east.grid(196,112,face);
+  // The courses curve round the semicircular gable. Take independent
+  // sections at the edges of each course to preserve the cut under the lip.
+  for(const [py,span] of [[382,1],[277,.77],[193,.37]]){
+    const centre=(465-py)/344;
+    for(const sign of [-1,1]){
+      const lo=py===382?.345:.252;
+      const profile=[[-.131,0,.54],[-.099,.204,.72],[-.043,.246,.86],
+        [.043,.237,1.14],[.079,.145,1.02],[.138,.146,.911],[.15,-.028,.886]];
+      const row=(p,j,t=0)=>{
+        const [dy,r,light]=profile[j],v=centre+dy/12.071;
+        const q=lo+(1-lo)*p;
+        const x=sign*sample(bounds,v)*q;
+        const d=15.946-v*4.211-.041*x*x-1.132*(1-sqrt(max(0,1-q*q)));
+        const out=r*span+.238;
+        const xx=x+sign*out*(.17*q+.83*q**10);
+        const zz=mix(d+out*(1-.91*q**12),6.824,t);
+        return [xx,20.553+12.071*v,Z+zz,.41+.19*(p+t),.897-.022*j/6,light];
+      };
+      aged.grid(58,6,(u,v)=>row(sign>0?u:1-u,Math.round(6*v)));
+      aged.grid(10,6,(u,v)=>row(1,Math.round(v*6),sign>0?u:1-u));
+    }
+  }
+  // Separate the stepped sides from the curved front. The returns have
+  // shallow vertical ribs, with a narrower band crossing each horizontal bed.
+  for(const k of [0,1])aged.grid(36,112,(u,v)=>{
+    const t=k?u:1-u,sign=k?1:-1;
+    const p=face(k,v,t);
+    const rib=pow(.5+.5*cos(PI*8*t),9)*sin(PI*t);
+    const belt=bell(v-.235,.013)+bell(v-.542,.014)+bell(v-.791,.009);
+    return [p[0]+sign*(.132*rib+.145*belt),p[1],p[2],
+      .476+.157*t,.823-.324*v,.88+.136*rib-.18*belt];
   });
+  // Trace the tiers of the standing attendants in the same coordinates
+  // as the photograph. Carve their diadems, shoulders, belts and legs
+  // on closed sections projected from the curved wall behind each group.
+  for(const [cx,upper,lower,r] of groups){
+    if(upper>390)continue;
+    const seated=upper<270;
+    const body=[[0,.061],[.063,.29],[.158,.37],[.192,.42],[.246,.391],[.29,.29],
+      [.324,.631],[.405,.739],[.485,.54],[.539,.467],[.583,.593],[.639,.605],
+      [.728,seated?.823:.487],[.856,seated?.945:.451],[.954,seated?.694:.437],[1,.082]];
+    function carving(x0,x1,y0,y1,scale,shape){
+      east.grid(12,20,(u,w)=>{
+        const phi=(u-.5)*2*PI,py=mix(y1,y0,w);
+        const radius=sample(shape,1-w);
+        const px=mix(x0,x1,.5+.5*radius*sin(phi));
+        const v=(465-py)/344;
+        const sx=(px-1.65)/1.74;
+        const q=(sx-249)/sample(outline,v);
+        const p=face((1+q)/2,v);
+        const push=scale*(.78*cos(phi)*radius-.203)+.029*cos(42*w)*radius;
+        return [p[0],p[1],p[2]+push,p[3],p[4],.852+.208*cos(phi)];
+      });
+    }
+    carving(cx-r,cx+r,upper,lower,r*.027,body);
+    for(const sign of [-1,1]){
+      const x=cx+sign*r*.811,h=lower-upper;
+      carving(x-.34*r,x+.34*r,upper+.255*h,upper+.604*h,.195,
+        [[0,.037],[.2,.728],[.47,.988],[.85,.596],[1,.188]]);
+      if(!seated)carving(cx+(sign*.285-.263)*r,cx+(sign*.285+.263)*r,
+        upper+.592*h,lower,.213,[[0,.43],[.16,1],[.64,.701],[.88,.589],[.95,.931],[1,.47]]);
+    }
+  }
   // Re-entrant scrolls and the high central arch extend beyond the
   // sculpted field. Keep side figures tied to the same reference windows.
   for(const sign of [-1,1]){
     east.grid(29,30,(u,v)=>{
       const q=sign>0?u:1-u;
       const x=sign*(1.31+2.943*q),y=21.631+v*(3.31-1.228*sin(PI*q));
-      return xform(x,y,13.178+.879*sin(v*PI)+.586*(1-q),257+sign*(49+56*q),264-v*(64-25*sin(PI*q)));
+      return xform(x,y,14.399+.879*sin(v*PI)+.586*(1-q),257+sign*(49+56*q),264-v*(64-25*sin(PI*q)));
     });
   }
-  fan(aged,0,21.412,Z+14.282,0,4.577,4.517,1.136,3);
-  mould(tiers,[0,Z+13.441,0],[[20.381,2.464,1.06,.72],[20.779,2.651,1.26,1.063],
+  fan(aged,0,21.412,Z+15.968,0,4.577,4.517,1.136,3);
+  mould(tiers,[0,Z+15.061,0],[[20.381,2.464,1.06,.72],[20.779,2.651,1.26,1.063],
     [21.429,2.438,1.144,1.03],[21.493,0,0,.809]],detail(141,742,223,770),5,.106);
 }
 

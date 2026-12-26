@@ -29,6 +29,12 @@ export function buildArchitecture(THREE, scene) {
   const granite=materials.granite=dressGranite(stoneMaterial(THREE,'granite',.19));
   granite.userData.granite=true;
   granite.aoMapIntensity=.25;
+  // The north niche frames sit in shade throughout dusk. Match the
+  // reflected light on the adjacent cut stone without lifting the grilles.
+  const niche=materials.niche=granite.clone();
+  dressGranite(niche);
+  niche.color.setRGB(2.34,1.97,1.55);
+  niche.emissive.set(0x4e321c);
   const relief = reliefPanels(THREE);
   materials.carving = relief.material;
   const frieze = new THREE.TextureLoader().load(new URL('./textures/frieze.jpg',import.meta.url).href);

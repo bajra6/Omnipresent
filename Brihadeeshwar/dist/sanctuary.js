@@ -1,3 +1,4 @@
+import {batch,stonePhoto} from './temple-stone.js';
 import {buildTalas} from './vimana.js';
 import {carving} from './carving.js';
 import {mason} from './mason.js';
@@ -74,23 +75,40 @@ export function buildSanctuary(T,root,kit){
   // projecting jambs, with a sculpture standing forward of the back wall.
   photo('west',800,1200);
   photo('south',716,955);
-  const corner=photo('north2',787,525);
   photo('natwall',1024,678);
   photo('pair',960,640);
-  const facade=carving(kit);
+  const facade=carving(kit),northFrames=carving(kit,'niche');
   const positions=[-10.12,-6.12,-2.34,2.34,6.12,10.12];
-  // Individual source windows, read from left to right in the survey.
-  const motifs=[
-    [[130,675,151,720],[224,682,241,720],[305,656,329,720],[376,653,407,723],[454,683,468,719],[526,686,539,719]],
-    [[142,549,162,582],[231,557,243,586],[309,558,323,586],[382,558,396,590],[445,564,460,595],[514,576,528,603]]
-  ];
-  const rear=[
-    [[178,825,195,890],[292,805,329,894],[417,802,454,896],[537,842,558,897],[655,846,677,902]],
-    [[189,658,211,698],[304,666,325,703],[423,666,445,708],[533,673,554,716],[645,678,664,719]]
-  ];
+  // The photographed recess is cut into the same masonry as its jambs.
+  // A shallow, jointed return takes the shadow, leaving the grilles separate.
+  photo('steps',920,613);
+  const mineral=kit.materials.trim.map;
+  const frames=batch(T,g,stonePhoto(T,mineral,3.05,.007,mineral));
+  photo('vimana-niches',1211,1419);
+  const frame=(u,a,low,w,h)=>{
+    const c=Math.cos(a),s=Math.sin(a);
+    for(let j=0;j<4;j++){
+      const height=h/4;
+      frames.grid(10,6,(p,q)=>{
+        const x=u+(p-.5)*w*.853,y=low+height*(j+q);
+        const end=Math.abs(2*p-1);
+        const lip=q===0||q===1;
+        const d=12.084+.134*end**6-(lip?.009:0);
+        return [x*c+d*s,y,Z+d*c-x*s,x*.351,y*.339,
+          (lip?.66:.934)*(1-.244*end**5)*(1-.31*((j+q)/4)**9)];
+      });
+    }
+  };
+  // Windows measured on the straight elevation. Coordinates are relative
+  // to the horizontal line 915 pixels down the photograph.
+  const upper=[[29,47,62,112],[222,46,248,114],[403,47,434,112],
+    [593,51,623,112],[781,52,812,115],[986,57,1017,119]];
+  const lower=[[0,329,23,425],[192,341,222,430],[371,293,432,438],
+    [575,290,636,444],[790,372,821,443],[996,339,1034,444]];
   for(let face=0;face<4;face++){
-    const a=face*pi/2,c=Math.cos(a),s=Math.sin(a);
-    const {part,strip,arch,post}=facade(0,Z,12,a);
+    const a=face*pi/2;
+    const {part,strip,arch,post}=(face===1?northFrames:facade)(0,Z,12,a);
+    const grille=facade(0,Z,12,a).strip;
     for(let j=0;j<2;j++){
       const y=j?8.565:floor,h=j?5.846:5.021;
       for(const [k,u] of positions.entries()){
@@ -104,36 +122,40 @@ export function buildSanctuary(T,root,kit){
         strip(u,low+rise,.339,w+.156,.168,1.025,dark);
         part('cornice',u,low+rise+.151,.329,w+.521,.407,1.317,edge);
         arch(u,low+rise+.289,.877,.81,!j);
-        strip(u,low,.016,w*.541,rise,.097,'#534136');
+        frame(u,a,low,w,rise);
         for(const sign of [-1,1]){
           post(u+sign*w*.401,low,d,.484,rise);
           part('drop',u+sign*w*.313,low+rise-.297,d+.198,.172,.28,.164,edge);
         }
-        const south=face===3,src=south?motifs[j][k]:rear[j][Math.max(0,k-1)];
-        let [l,t,r,b]=src,sw=south?716:800,sh=south?955:1200;
-        let texture=south?'south':'west';
-        if(!j&&face===3&&k===0){
-          texture='natwall';[l,t,r,b,sw,sh]=[650,175,865,565,1024,678];
-        }else if(!j&&face===2&&k===0){
-          texture='pair';[l,t,r,b,sw,sh]=[400,112,559,422,960,640];
-        }else if((face===1||face===0)&&!major){
-          // The corner survey shows pilasters on the returns, without
-          // enough detail to identify a deity. Use the carved stonework.
-          const rect=[[26,354,44,378],[110,358,128,381],[166,365,183,387],[208,365,230,394]];
-          corner(rect[(k+j)%4],u*c+12.11*s,low,Z-u*s+12.11*c,a,w*.47,rise,.112,null,16);
+        if(!j&&k===0){
+          if(face===3)niche(sculpture,'natwall',[650/1024,175/678,865/1024,565/678],
+            u,a,Z,low+.027,w*.537,rise-.038,'dance');
+          else niche(sculpture,'pair',[400/960,112/640,559/960,422/640],
+            u,a,Z,low+.027,w*.553,rise-.038,'staff');
           continue;
         }
-        const pose=texture==='natwall'?'dance':texture==='pair'?'staff':
-          !j&&major?(k===2?'left':'right'):k===0||k===5?'bent':'standing';
-        niche(sculpture,texture,[l/sw,t/sh,r/sw,b/sh],u,a,Z,low+.027,
-          w*(major?.574:.51),rise-.038,pose);
+        if(!j&&major){
+          const left=k===2;
+          const uv=[(304+(left?202:584)/.65)/2024,(left?36:48)/(.65*1349),
+            (304+(left?344:710)/.65)/2024,306/(.65*1349)];
+          niche(sculpture,'steps',uv,u,a,Z,low+.023,w*.607,rise-.036,left?'left':'right');
+          continue;
+        }
+        const [l,t,r,b]=(j?upper:lower)[k];
+        const label=j&&(k===0||k===5)?'bent':'standing';
+        const scale=.493;
+        const high=rise*(j?.907:.871);
+        const base=low+rise-high-.018;
+        strip(u,low,.204,w*.518,base-low+.018,.544,buff);
+        niche(sculpture,'vimana-niches',[l/1211,(t+915)/1419,r/1211,(b+915)/1419],
+          u,a,Z,base,w*scale,high,label);
       }
       if(face||j){
         const start=face?y+.16:9.49;
         const top=y+h-.134;
-        strip(0,start,.066,1.956,top-start,.185,'#251e1a');
-        for(let k=-2;k<=2;k++)strip(.463*k,start,.222,.061,top-start,.132,buff);
-        for(let k=0;k<=7;k++)strip(0,start+k*(top-start)/7,.214,1.938,.069,.123,buff);
+        grille(0,start,.066,1.956,top-start,.185,'#251e1a');
+        for(let k=-2;k<=2;k++)grille(.463*k,start,.222,.061,top-start,.132,buff);
+        for(let k=0;k<=7;k++)grille(0,start+k*(top-start)/7,.214,1.938,.069,.123,buff);
       }
     }
   }
@@ -147,7 +169,16 @@ export function buildSanctuary(T,root,kit){
       }
     }else box(0,y,Z,w,h,w,col);
   }
+  frames.finish();
   end();
+  // Keep daylight in the source photos from changing the stone colour.
+  for(const mesh of g.children){
+    const m=mesh.material;
+    if(!m?.userData.reliefStone)continue;
+    const relief=stonePhoto(T,m.map,m.map===kit.photos.get('vimana-niches').map?4.9:2.5,.012,mineral);
+    relief.vertexColors=true;
+    mesh.material=relief;
+  }
   // Clear the projecting base at walking height, including the far corners.
   for(const s of [-1,1]){
     // Follow the plinth at body height, leaving the narrow north passage open.
@@ -171,9 +202,15 @@ function niche(sculpture,texture,uv,u,a,Z,foot,w,h,pose){
     const section=outline.slice().reverse().map(([y,x1,x2,depth=1])=>[
       (end-y)/(end-start),sign>0?x1/100:1-x2/100,sign>0?x2/100:1-x1/100,depth]);
     sculpture(texture,[l,v(start),r,v(end)],u*c+d*s,foot+(100-end)*h/100,Z-u*s+d*c,a,w,
-      h*(end-start)/100,w*radius,section,detail?ornament:null,detail?20:12);
+      h*(end-start)/100,w*radius,section,detail?(p,v)=>ornament(p,v,detail):null,detail?24:14);
   }
-  function ornament(p,v){
+  function ornament(p,v,detail){
+    if(detail===2){
+      const spot=(u,y,r,h)=>Math.exp(-(((p-u)/r)**2+((v-y)/h)**2));
+      return .31*spot(.5,.32,.037,.093)+.074*spot(.5,.231,.078,.021)
+        -.078*(spot(.427,.371,.037,.029)+spot(.573,.371,.037,.029))
+        +.113*spot(.5,.42,.128,.03)+.091*Math.sin(v*46)**4*(v>.47);
+    }
     return .048*Math.sin(57*v)**4+.108*Math.exp(-(((p-.5)/.11)**2+((v-.18)/.18)**2));
   }
   if(pose==='dance'){
@@ -195,27 +232,54 @@ function niche(sculpture,texture,uv,u,a,Z,foot,w,h,pose){
     return;
   }
   if(pose==='left'||pose==='right'){
-    cut([[1,57,61,.06],[6,49,70,.54],[11,51,66],[21,43,76],[26,34,73],
-      [29,39,70],[34,37,66],[37,45,64,.71],[40,41,68,.32]],.175,.16,1);
-    cut([[31,47,62,.13],[36,26,76],[41,25,77],[52,31,61],[58,19,67],
-      [63,15,58],[68,21,47,.22]],.228,.122,1);
-    cut([[18,14,20,.02],[24,10,32],[32,14,29],[42,11,35],[45,25,32,.02]],.076,.096);
-    cut([[27,87,91,.02],[31,74,98],[36,78,93],[46,69,86],[49,69,84,.05]],.079,.121);
-    cut([[37,65,70,.14],[43,62,81],[49,63,85],[58,67,84],[62,71,83,.11]],.093,.223);
-    cut([[37,21,27,.15],[45,16,36],[54,17,31],[57,23,35,.09]],.118,.228);
-    cut([[58,23,39,.173],[67,14,43],[75,21,40],[82,19,37],[94,22,34],[98,17,40],[100,18,39,.082]],.139,.152);
-    cut([[54,53,56,.162],[57,37,82],[62,32,85],[67,59,83],[73,54,73],[78,48,69],[81,42,69,.091]],.161,.236,1);
-    cut([[78,47,62,.38],[81,39,72],[85,43,70],[91,48,69],[98,40,74],[100,41,75,.154]],.146,.077);
+    // Two separate guardians, registered to the close-up of the stair.
+    // The left guardian rests a hand on his knee, the right reaches
+    // across his chest. Coordinates below follow the unmirrored figure.
+    const right=pose==='right';
+    cut([[0,54,58,.04],[3,49,64],[5,52,60],[18,43,69,.86],[21,39,73],[23,41,71],
+      [25,39,72],[27,44,69],[31,44,68],[35,49,63,.81],[37,48,64,.37]],.155,.147,2);
+    cut([[32,49,62,.21],[36,30,75],[39,28,78],[46,32,71],[51,33,65],[57,26,65],
+      [59,23,69],[66,25,56,.88],[69,33,49,.16]],.186,.118,1);
+    for(const x of [40,72])cut([[25,x-2,x+2],[29,x-5,x+4],[34,x-4,x+3],[36,x-2,x+2,.04]],.057,.17);
+    cut([[20,10,14,.01],[27,5,25],[33,8,24],[35,7,25],[41,10,23],[51,11,24],
+      [54,15,29],[57,26,36,.09]],.077,.105);
+    cut([[23,90,93,.04],[30,80,99],[35,82,98],[37,81,99],[47,83,96],[52,79,92],[54,66,80,.13]],.079,.11);
+    cut([[35,68,71,.08],[39,64,80],[45,67,81],[48,66,82],[52,67,80,.51]],.102,.186);
+    if(right){
+      cut([[36,35,40,.08],[39,25,48],[42,24,63],[47,41,81],[49,55,86],[53,77,89],[56,81,87,.04]],.099,.296);
+      cut([[25,89,93],[64,86,92],[78,84,96],[95,83,96],[100,84,96,.1]],.044,.213);
+    }else{
+      cut([[36,32,38,.12],[40,25,38],[45,21,35],[49,22,38],[52,24,37,.2]],.098,.251);
+      cut([[46,70,77,.19],[49,65,80],[52,63,77],[55,64,69,.12]],.071,.267);
+    }
+    cut([[59,29,44,.21],[67,22,43],[74,24,42],[84,22,39],[94,25,38],[97,24,39],[99,17,43],[100,18,44,.1]],.131,.147);
+    cut([[55,36,48,.04],[57,25,65],[60,22,80],[63,22,82],[67,53,82],[69,64,81],
+      [75,66,81],[77,67,83],[79,68,89],[81,69,95],[83,69,79,.21]],.136,.236);
+    cut([[83,70,77,.14],[85,62,87],[89,63,86],[93,67,83],[96,58,87],[100,55,92,.64]],.139,.161);
     return;
   }
-  // Slender upper-storey figures, aligned with their original recesses.
-  const raised=pose==='bent';
-  cut([[0,46,54,.011],[7,39,60],[18,34,65],[26,37,62],[29,40,60,.56],
-    [33,23,73],[39,30,70],[48,34,65],[55,22,69],[62,24,66,.35]],.175,.124,1);
-  cut([[31,28,35,.1],[36,17,35],[49,13,28],[55,12,27],[57,15,23,.22]],.084,.138);
-  cut([[19,84,87,.11],[25,74,91],[35,64,86],[42,65,82],[45,63,79,.12]],.084,.131);
-  cut([[53,34,40,.23],[65,23,46],[79,28,41],[94,30,43],[98,21,47],[100,20,46,.16]],.117,.14);
-  if(raised)cut([[51,55,61,.11],[56,46,82],[64,62,84],[74,60,72],[77,48,73,.29]],.123,.201);
-  else cut([[53,53,62,.152],[61,49,72],[76,53,74],[94,54,67],[98,53,74],[100,53,75,.144]],.118,.129);
+  // Fine sections mark the rounded crown, temples, jaw and narrow neck.
+  // The face, ear ornaments and rows of beads sit proud of the shoulders.
+  const lifted=pose==='bent';
+  cut([[0,46,54,.09],[2,43,57,.47],[5,42,59,.66],[6,44,58,.59],[13,37,62,.88],
+    [14,34,65,.98],[16,35,65,.95],[17,38,61],[20,37,62],[24,40,61,.87],
+    [26,46,55,.78],[28,42,59,.57],[31,34,66,.24]],.159,.133,2);
+  cut([[26,44,55,.39],[31,21,79,.79],[35,21,79],[39,27,72],[44,32,69,.83],
+    [48,31,69,.82],[50,27,72],[52,23,74],[54,24,75,.94],[58,28,71,.81],[62,28,68,.22]],.181,.117,1);
+  for(const s of [-1,1]){
+    const mirror=rows=>s<0?rows:rows.map(([y,x1,x2,d])=>[y,100-x2,100-x1,d]);
+    cut(mirror([[18,33,37,.24],[21,30,39],[24,30,39],[26,34,38,.16]]),.045,.152);
+    cut(mirror([[29,25,32,.16],[32,17,32],[36,14,29],[43,11,26,.79],
+      [45,10,25],[52,16,27],[54,18,28,.86],[57,19,26,.21]]),.077,.145);
+    cut(mirror([[52,24,35,.15],[56,18,32],[61,17,34],[73,19,28,.617],
+      [84,12,23,.603],[88,15,24,.074]]),.052,.07);
+  }
+  for(const y of [49,52,55])cut([[y,27,72],[y+1,23,75],[y+2,26,73]],.206,.121);
+  cut([[30,38,63,.17],[34,34,67],[37,41,59],[39,46,54,.12]],.047,.304);
+  const leg=[[54,31,46,.41],[59,24,49],[67,25,46],[72,27,46,.93],[78,27,47],[86,31,45,.76],
+    [92,30,44,.68],[94,29,46,.81],[96,26,44],[99,18,46],[100,17,48,.19]];
+  cut(leg,.117,.136);
+  if(lifted)cut([[51,55,61,.11],[56,46,82],[64,62,84],[74,60,72],[77,48,73,.29]],.123,.201);
+  else cut(leg.map(([y,l,r,d])=>[y,100-r,100-l,d]),.117,.131);
 }
 

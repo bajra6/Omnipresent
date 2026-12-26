@@ -44,6 +44,9 @@ const views=[
   {name:'Chandikesvara shrine',x:15.3,z:-60,yaw:2.85,pitch:0.31},
   {name:'Vimana east',x:-23,z:-7,yaw:Math.atan2(23,49),pitch:.426},
   {name:'Vimana corner',x:-28,z:-81,yaw:Math.atan2(28,-25),pitch:.506,lens:74},
+  {name:'Vimana east porch',x:-26,z:-4,yaw:Math.atan2(26,35),pitch:.402,lens:32},
+  {name:'Vimana and halls',x:24,z:1,yaw:Math.atan2(-24,34),pitch:.384,lens:64},
+  {name:'Mandapa stonework',x:-19,z:-19,yaw:Math.atan2(19,5),pitch:.214,lens:49},
 ];
 function start(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -86,7 +89,7 @@ function start(){
   function teleport(v){
     if(lens!==(v.lens||0)||frameGate!==!!v.frameGate){lens=v.lens||0;frameGate=!!v.frameGate;resize();}
     dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
-  const stops={'#vimana-east':30,'#vimana-corner':31,'#chandikesvara':29,'#karuvoorar':28,'#ganesha':27,'#subramanya':26,'#nataraja':25,'#amman':24,'#sanctum':21,'#gallery':22,'#south':23,'#porch':17,'#mukha':18,'#maha':19,'#antarala':20,'#cloister':6,'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
+  const stops={'#vimana-halls':33,'#hall-stone':34,'#vimana-porch':32,'#vimana-east':30,'#vimana-corner':31,'#chandikesvara':29,'#karuvoorar':28,'#ganesha':27,'#subramanya':26,'#nataraja':25,'#amman':24,'#sanctum':21,'#gallery':22,'#south':23,'#porch':17,'#mukha':18,'#maha':19,'#antarala':20,'#cloister':6,'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
     '#rajarajan':3,'#rajarajan-east':3,'#rajarajan-west':11,'#rajarajan-south':12,'#rajarajan-north':13,'#rajarajan-guardians':14,
     '#keralantakan-south':15,'#keralantakan-north':16};
   const followLink=()=>teleport(views[stops[location.hash] ?? 0]);
@@ -123,7 +126,7 @@ function start(){
   function showPanel(map){document.exitPointerLock?.();stopWalking();el('directions').hidden=map;el('mapView').hidden=!map;if(map)plan();panel.showModal();}
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
   panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
-  const mapOrder=[0,1,8,15,16,2,3,11,12,13,14,4,5,17,18,19,20,21,22,30,23,31,24,25,26,27,28,29,6,7,10,9];
+  const mapOrder=[0,1,8,15,16,2,3,11,12,13,14,4,5,17,18,19,20,21,22,33,34,30,32,23,31,24,25,26,27,28,29,6,7,10,9];
   for(const i of mapOrder){const v=views[i];const button=document.createElement('button');button.textContent=v.name;button.onclick=()=>{teleport(v);panel.close();canvas.focus();};el('locations').append(button);}
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown',e=>{if(panel.open||e.ctrlKey||e.metaKey||e.altKey||!valid.has(e.code))return;e.preventDefault();keys.add(e.code);el('hint').style.opacity=0;});

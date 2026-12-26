@@ -1,3 +1,4 @@
+import {hallExterior} from './hall-exterior.js';
 import {carving} from './carving.js';
 import {mason} from './mason.js';
 
@@ -29,7 +30,7 @@ export function buildHalls(T,root,kit){
   const facade=carving(kit);
   const survey=photo('steps',920,613);
   photo('door',526,348);
-  const lintel=photo('mandapa',960,539);
+
   const seated=photo('statue',500,782);
   const sand='#bca181',light='#d1b38d',dark='#856b56',slate='#887669';
   const pi=Math.PI;
@@ -39,6 +40,9 @@ export function buildHalls(T,root,kit){
   // Jointed stone flags across the Nandi court.
   for(let i=0;i<16;i++)for(let j=0;j<26;j++)
     box((i-7.5)*1.63,.32,9.84+(j-12.5)*1.85,1.624,.08,1.844,(i+j)%3?'#b18b6e':'#af8668');
+  const railStone=kit.materials.trim.clone();
+  railStone.color.set(0xdda36d);
+  railStone.emissive.set(0x593418);
   for(const [x,z,nx,nz,width,len,base,count] of stairs){
     const dy=(floor-base)/count,run=len/count;
     for(let i=0;i<count;i++){
@@ -56,9 +60,8 @@ export function buildHalls(T,root,kit){
       const geo=new T.ExtrudeGeometry(points,{depth:.407,bevelThickness:.034,bevelSize:.036,bevelSegments:3});
       const uv=geo.attributes.uv;
       for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)/2,uv.getY(j)/2);
-      const rail=A.add(g,geo,kit.materials.trim,cx+nz*.203,0,cz-nx*.203);
+      const rail=A.add(g,geo,railStone,cx+nz*.203,0,cz-nx*.203);
       rail.rotation.y=Math.atan2(-nz,nx);
-      put('shaft',cx+nx*(len-.26),base+.483,cz+nz*(len-.26),.686,.538,.686,light,'trim',0,nz?pi/2:0,nx?pi/2:0);
     }
   }
   // Raised platform and continuous floor. The open central axis passes
@@ -86,29 +89,6 @@ export function buildHalls(T,root,kit){
   for(const s of [-1,1]){
     for(const [a,b,h] of [[-44.2,-43.225,5.42],[-40.16,-29,5.42],[-29,-13.47,4.75]]){
       pier(s*6.71,(a+b)/2,.6,b-a,h);
-      const n=Math.max(1,Math.round((b-a)/2.53));
-      for(let j=0;j<n;j++){
-        const cz=a+(b-a)*(j+.5)/n;
-        pilaster(s*7.044,floor,cz,h,.456,false);
-        block(s*7.096,cz,.428,.54);
-        if(b-a>2){
-          const windowZ=cz+(b-a)/n*.24;
-          box(s*7.042,floor+2.35,windowZ,.087,1.38,.449,'#241d1a');
-          for(const y of [floor+1.637,floor+3.08])box(s*7.095,y,windowZ,.23,.134,.641,light);
-        }
-      }
-      if(b-a>2){
-        const face=facade(0,(a+b)/2,7.04,s*pi/2);
-        for(let j=0;j<n;j++){
-          const u=(j+.5-n/2)*(b-a)/n;
-          face.arch(u,floor+h-.256,.252,.712);
-          face.part('rosette',u,floor+1.167,.252,.414,.414,.414,light,0,pi/2);
-          for(const t of [-.83,.83])face.part('drop',u+t,floor+h-.376,.132,.251,.409,.22);
-        }
-        lintel([342,392,415,402],s*7.377,floor+h+.071,(a+b)/2,s*pi/2,b-a,.229,.021,null,12);
-      }
-      survey([5,293,235,342],s*7.049,1.393,(a+b)/2,s*pi/2,b-a,.56);
-      survey([1,203,231,251],s*7.122,2.253,(a+b)/2,s*pi/2,b-a,.336,.046);
     }
     for(const dz of [-7.949,-10.011,-12.51]){
       for(const a of [2.93,5.068])pilaster(s*a,floor,dz,4.22,.513);
@@ -153,7 +133,7 @@ export function buildHalls(T,root,kit){
     const d=b-a,y=floor+h;
     for(const [rise,thick,extra,col] of [[.126,.262,0,sand],[.34,.189,.62,light],[.575,.319,.444,slate],[.769,.107,.636,light],[.944,.261,-.29,sand]])
       box(0,y+rise,(a+b)/2,w+extra,thick,d+extra,col);
-    for(let z=a+.49;z<b;z+=1.126)box(0,y-.078,z,w-.626,.163,.187,dark);
+    for(let z=a+.49;z<b;z+=1.126)box(0,y-.078,z,w-.964,.163,.187,light);
   }
   for(const s of [-1,1])box(s*5.08,6.949,-10.16,.443,.38,5.927,slate);
   // Soft pools of lamp light along the shaded route.
@@ -166,6 +146,7 @@ export function buildHalls(T,root,kit){
     flame.scale.y=1.58;
   }
   end();
+  hallExterior(T,g,A,kit,stairs);
 }
 
 // Pixel outlines for the two different dvarapalas in Mortel's photograph.

@@ -61,13 +61,13 @@ export function installCarving(T,forms){
   forms.drop=rings([[0,0],[.16,.21],[.3,.375],[.6,.5],[.739,.41],[.83,.45],[1,.226]],8);
 }
 
-export function carving(kit){
+export function carving(kit,material='granite'){
   const {put}=kit;
   const stone='#bba080',light='#d0b490',dark='#84705b';
   function face(x,z,d,a){
     const c=Math.cos(a),s=Math.sin(a);
     function part(form,u,y,v,w,h,l,tint=stone,roll=0,tilt=0){
-      put(form,x+c*u+s*(d+v),y,z-s*u+c*(d+v),w,h,l,tint,'granite',a,roll,tilt);
+      put(form,x+c*u+s*(d+v),y,z-s*u+c*(d+v),w,h,l,tint,material,a,roll,tilt);
     }
     function strip(u,y,v,w,h,l,tint){
       part('box',u,y+h/2,v,w,h,l,tint);
