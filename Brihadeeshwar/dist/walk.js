@@ -1,4 +1,4 @@
-import {outerOutline,innerOutline,gates,maratha,withinWorld,locationName} from './precincts.js';
+import {outerOutline,innerOutline,gates,maratha,outer,withinWorld,locationName} from './precincts.js';
 import {courtyardHeight} from './court.js';
 import {templeHeight} from './halls.js';
 import {cloisterHeight} from './cloister.js';
@@ -13,9 +13,9 @@ const el=id=>document.getElementById(id);
 const canvas=el('world'), panel=el('panel');
 const views=[
   {name:'Maratha entrance',x:0,z:maratha.east+21,yaw:0,pitch:.29},
-  {name:'Keralantakan east',x:0,z:maratha.east-3.98,yaw:0,pitch:.813,lens:96},
-  {name:'Outer courtyard',x:12,z:77,yaw:-.5,pitch:.22},
-  {name:'Rajarajan east',x:0,z:80.2,yaw:0,pitch:.357,frameGate:true},
+  {name:'Keralantakan east',x:0,z:maratha.east-3.88,yaw:0,pitch:.615,lens:88},
+  {name:'Outer courtyard',x:12,z:outer.east-9,yaw:-.5,pitch:.22},
+  {name:'Rajarajan east',x:0,z:outer.east-6.4,yaw:0,pitch:.326,frameGate:true},
   {name:'Eastern courtyard',x:14,z:42,yaw:-.23,pitch:.32},
   {name:'Nandi pavilion',x:-6.35,z:17.06,yaw:2.04,pitch:.16},
   {name:'North cloister',x:34.64,z:-8,yaw:0,pitch:.013},
@@ -27,8 +27,8 @@ const views=[
   {name:'Rajarajan south',x:-31,z:35.5,yaw:2.154,pitch:.254,lens:43},
   {name:'Rajarajan north',x:31,z:76.5,yaw:-.987,pitch:.254,lens:43},
   {name:'Rajarajan guardians',x:-3.38,z:67.6,yaw:-.323,pitch:.52},
-  {name:'Keralantakan south',x:-33,z:63,yaw:2.172,pitch:.286,lens:46},
-  {name:'Keralantakan north',x:32,z:76,yaw:-1.874,pitch:.295,lens:51},
+  {name:'Keralantakan south',x:-33,z:outer.east-23,yaw:2.172,pitch:.286,lens:46},
+  {name:'Keralantakan north',x:32,z:outer.east-10,yaw:-1.874,pitch:.295,lens:51},
   {name:'Entrance porch',x:0,z:10,yaw:0,pitch:0.255},
   {name:'Mukha mandapa',x:0,z:-8.22,yaw:0,pitch:0.093},
   {name:'Maha mandapa',x:0,z:-24,yaw:0,pitch:0},
@@ -49,7 +49,33 @@ const views=[
   {name:'Mandapa stonework',x:-19,z:-19,yaw:Math.atan2(19,5),pitch:.214,lens:49},
   {name:'Compound from above',x:0,z:maratha.east+21,yaw:0,pitch:-.443,lens:54,aerial:true},
 ];
-function start(){
+const progress=el('progress'),stage=el('stage'),percent=el('percent');
+function advance(value,label){
+  progress.value=value;
+  percent.textContent=value+'%';
+  stage.textContent=label;
+}
+
+async function start(){
+  // Give the initial panel a paint before the synchronous geometry build.
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  advance(4,'Building the temple');
+  const started=performance.now();
+  const timer=setInterval(()=>{
+    el('elapsed').textContent=Math.floor((performance.now()-started)/1000)+'s elapsed';
+  },500);
+
+  const manager=T.DefaultLoadingManager;
+  let failed=false;
+  manager.onError=url=>{
+    failed=true;
+    console.error('Asset failed to load',url);
+  };
+  manager.onProgress=(_,loaded,total)=>{
+    const label='Loading textures ('+loaded+' of '+total+')';
+    advance(15+Math.floor(78*loaded/total),label);
+  };
+
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(63,1,.08,480);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -63,10 +89,19 @@ function start(){
   renderer.shadowMap.needsUpdate=true;
   let dirty=true;
   let ready=false;
-  T.DefaultLoadingManager.onLoad=()=>{
-    ready=true;
-    renderer.shadowMap.needsUpdate=true;
-    dirty=true;
+  advance(15,'Loading stonework and scenery');
+  manager.onLoad=()=>{
+    if(failed){
+      clearInterval(timer);
+      el('loading').textContent='A temple texture failed to load. Refresh the page to try again.';
+      return;
+    }
+    advance(96,'Rendering the courtyard');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      ready=true;
+      renderer.shadowMap.needsUpdate=true;
+      dirty=true;
+    }));
   };
   const player=new T.Object3D(),keys=new Set(),stick={x:0,y:0};
   let yaw,pitch,last=0,frameTime=0,frameCount=0;
@@ -103,11 +138,15 @@ function start(){
   window.addEventListener('blur',stopWalking);document.addEventListener('visibilitychange',()=>{last=0;stopWalking();});
   function plan(){
     const c=el('plan'),ctx=c.getContext('2d');
-    const sx=z=>17+(140-z)*1.42,sy=x=>115-x*1.42;
+    // Keep north up. Both obstacles and the marker use the walk's
+    // east (+Z) and north (+X) axes at the same scale.
+    const scale=Math.min((c.width-52)/(maratha.east+28-outer.west),(c.height-36)/(2*outer.halfWidth));
+    const sx=z=>c.width/2+(z-(outer.west+maratha.east+28)/2)*scale;
+    const sy=x=>c.height/2-x*scale;
     ctx.clearRect(0,0,c.width,c.height);
     ctx.fillStyle='#a99b7e';
     for(const o of obstacles){
-      ctx.fillRect(sx(o.maxZ),sy(o.maxX),Math.max(1,sx(o.minZ)-sx(o.maxZ)),Math.max(1,sy(o.minX)-sy(o.maxX)));
+      ctx.fillRect(sx(o.minZ),sy(o.maxX),Math.max(1,sx(o.maxZ)-sx(o.minZ)),Math.max(1,sy(o.minX)-sy(o.maxX)));
     }
     ctx.lineWidth=1.8;ctx.strokeStyle='#6c604d';
     for(const outline of [outerOutline,innerOutline]){
@@ -115,23 +154,65 @@ function start(){
       for(const [z,x] of outline)ctx.lineTo(sx(z),sy(x));
       ctx.stroke();
     }
-    // Numbered gates correspond to the supplied visitor map.
+    ctx.textAlign='center';
+    ctx.fillStyle='#312e23';ctx.font='bold 13px sans-serif';
+    ctx.fillText('W',12,120);ctx.fillText('E',388,120);
+    ctx.fillText('N',200,17);ctx.fillText('S',200,222);
+    // Keep the numbered entrances visible when the visitor is in a gate.
     ctx.font='bold 12px sans-serif';
-    for(const [number,z] of gates.map((c,i)=>[i+1,c.east])){
-      ctx.fillStyle='#594d36';ctx.beginPath();ctx.arc(sx(z),sy(0),9,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(String(number),sx(z),sy(0)+4);
+    for(const [i,gate] of gates.entries()){
+      const x=sx(gate.east),y=sy(0);
+      ctx.fillStyle='#594d36';
+      ctx.fillRect(x-1,y-12,2,12);
+      ctx.beginPath();ctx.arc(x,y-19,8.6,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillText(String(i+1),x,y-15);
     }
-    ctx.textAlign='start';
-    ctx.fillStyle='#312e23';ctx.font='14px sans-serif';ctx.fillText('E',5,120);ctx.fillText('W',384,120);
-    ctx.fillStyle='#9b4323';ctx.strokeStyle='white';ctx.beginPath();ctx.arc(sx(player.position.z),sy(player.position.x),5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.save();
+    ctx.translate(sx(player.position.z),sy(player.position.x));
+    ctx.rotate(yaw-Math.PI/2);
+    ctx.fillStyle='#b4341e';ctx.strokeStyle='#fff';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(4,-3);ctx.lineTo(-4,-3);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.restore();
   }
-  function showPanel(map){document.exitPointerLock?.();stopWalking();el('directions').hidden=map;el('mapView').hidden=!map;if(map)plan();panel.showModal();}
+  function showPanel(map){
+    document.exitPointerLock?.();
+    stopWalking();
+    el('directions').hidden=map;
+    el('mapView').hidden=!map;
+    if(map)plan();
+    if(!panel.open)panel.showModal();
+    panel.scrollTop=0;
+  }
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
   panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
-  const mapOrder=[35,0,1,8,15,16,2,3,11,12,13,14,4,5,17,18,19,20,21,22,33,34,30,32,23,31,24,25,26,27,28,29,6,7,10,9];
-  for(const i of mapOrder){const v=views[i];const button=document.createElement('button');button.textContent=v.name;button.onclick=()=>{teleport(v);panel.close();canvas.focus();};el('locations').append(button);}
+  // Keep the detailed views available at their existing URL fragments.
+  const mapOrder=[0,1,3,5,33,6,35];
+  for(const i of mapOrder){
+    const v=views[i];
+    const button=document.createElement('button');
+    button.textContent=i===1?'Keralantakan':i===3?'Rajarajan':v.name;
+    button.onclick=()=>{teleport(v);panel.close();canvas.focus();};
+    el('locations').append(button);
+  }
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL','ShiftLeft','ShiftRight']);
-  window.addEventListener('keydown',e=>{if(panel.open||e.ctrlKey||e.metaKey||e.altKey||!valid.has(e.code))return;e.preventDefault();keys.add(e.code);el('hint').style.opacity=0;});
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if((e.code==='KeyM'||e.key?.toLowerCase()==='m') && ready){
+      e.preventDefault();
+      if(e.repeat)return;
+      if(panel.open && !el('mapView').hidden){
+        panel.close();
+        canvas.focus();
+      }else showPanel(true);
+      return;
+    }
+    if(panel.open||!valid.has(e.code))return;
+    e.preventDefault();
+    keys.add(e.code);
+    el('hint').style.opacity=0;
+  });
   window.addEventListener('keyup',e=>keys.delete(e.code));
   let look=null;
   function turn(dx,dy){
@@ -165,7 +246,7 @@ function start(){
   canvas.onlostpointercapture=()=>{look=null;};
   document.addEventListener('pointerlockchange',()=>{
     stopWalking();
-    el('hint').textContent=document.pointerLockElement===canvas?'WASD to walk \u00b7 Shift to run \u00b7 Esc for menus':'Move mouse to look \u00b7 Click for continuous look';
+    el('hint').textContent=document.pointerLockElement===canvas?'WASD to walk \u00b7 Shift to run \u00b7 M for map':'Move mouse to look \u00b7 M for map';
     el('hint').style.opacity=1;
   });
   const pad=el('pad');let touch=null;
@@ -226,7 +307,11 @@ function start(){
           frameCount = frameTime = 0;
         }
       }
-      el('loading').hidden=true;
+      if(!el('loading').hidden && !renderer.getContext().isContextLost()){
+        clearInterval(timer);
+        advance(100,'Courtyard ready');
+        el('loading').hidden=true;
+      }
     }
     requestAnimationFrame(frame);
   }
@@ -237,11 +322,11 @@ function start(){
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();el('loading').hidden=false;el('loading').textContent='Graphics paused. Reload the page to return to the courtyard.';});
   requestAnimationFrame(frame);
 }
-try{start();}catch(error){
+start().catch(error=>{
   console.error(error);
   const failedContext=/creating WebGL context|WebGL 2 is not available/i.test(error.message);
   el('loading').textContent=failedContext
     ? 'This browser could not start WebGL 2. Check hardware acceleration or try a WebGL 2 browser.'
     : 'The courtyard could not finish loading. '+error.message;
-}
+});
 

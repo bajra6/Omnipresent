@@ -1,8 +1,8 @@
 // X runs north, +Z runs east. The outer gateway projects from the enclosure.
 // Estimate the short return length from the spacing of the two towers in compound.png.
-export const outer={name:'Keralantakan Tiruvasal',halfWidth:51,west:-107,east:86,portal:11.96};
+export const outer={name:'Keralantakan Tiruvasal',halfWidth:51,west:-107,east:91,portal:11.96};
 export const inner={name:'Rajarajan Tiruvasal',halfWidth:37.5,west:-94,east:56,portal:8.05};
-export const maratha={name:'Maratha entrance',east:outer.east+13.4,portal:7.82};
+export const maratha={name:'Maratha entrance',east:outer.east+17.6,portal:7.82};
 export const gates=[maratha,outer,inner];
 
 // The ends of the cross wall meet the sides of Keralantakan. Each return
@@ -29,8 +29,8 @@ export function locationName(x,z){
   if(z>east+5.1)return side<shoulder?'Entrance passage':'Eastern approach';
   if(z>east-6&&side<portal)return outer.name;
   if(side>inner.halfWidth || z<inner.west)return 'Outer rampart';
-  if(z>62)return 'Outer courtyard';
-  if(z>51)return 'Rajarajan Tiruvasal';
+  if(z>inner.east+6)return 'Outer courtyard';
+  if(z>inner.east-5)return 'Rajarajan Tiruvasal';
   if(x>17 && x<31 && z>36 && z<44)return 'Nataraja mandapa';
   if(x>18 && x<32 && z< -52 && z> -82)return 'Subramanya shrine';
   if(x< -11 && x> -20 && z< -67 && z> -86)return 'Ganesha shrine';

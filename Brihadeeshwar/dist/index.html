@@ -19,17 +19,25 @@
     <footer>
       <div class="position"><span class="place">Temple walk</span><h2 id="landmark">Maratha entrance</h2></div>
       <div class="tools">
-        <button id="mapButton" aria-haspopup="dialog">Map</button>
+        <button id="mapButton" title="Map (M)" aria-keyshortcuts="M" aria-haspopup="dialog">Map</button>
         <button id="help" aria-label="Walking controls and credits" aria-haspopup="dialog">?</button>
       </div>
     </footer>
-    <div id="hint">WASD to walk, Shift to run <span>·</span> Move mouse to look</div>
+    <div id="hint">WASD to walk, Shift to run <span>·</span> M for map</div>
     <div id="pad" aria-label="Drag to walk"><div id="knob"></div></div>
-    <div id="loading" role="status">Opening the courtyard…</div>
+    <div id="loading">
+      <div class="arrival">
+        <div class="place">Thanjavur &middot; Tamil Nadu</div>
+        <h2>Brihadeeshwar</h2>
+        <div class="loadRow"><span id="stage" role="status">Opening the courtyard</span><span id="percent">0%</span></div>
+        <progress id="progress" max="100" value="0" aria-labelledby="stage"></progress>
+        <div id="elapsed"></div>
+      </div>
+    </div>
     <dialog id="panel">
       <div class="panel-head"><span class="place">Temple walk</span><button id="close" aria-label="Close">×</button></div>
       <section id="directions"><h2>Find your footing</h2>
-        <p>Walk with WASD or the arrow keys. Hold Shift to run. Move the mouse to look around. Click the scene once for continuous mouse-look and press Escape to use the menus. I, J, K and L also turn the view.</p>
+        <p>Walk with WASD or the arrow keys. Hold Shift to run. Move the mouse to look around. Click the scene once for continuous mouse-look and press Escape to use the menus. I, J, K and L also turn the view. Press M to open or close the map.</p>
         <p>On a touch screen, drag the lower-left walking pad and swipe the scene to look around.</p>
         <p>Explore at eye level. Use the map to move to another viewpoint. The vimana crown and side views of the gateways zoom out when you start walking.</p>
         <hr><h3>About the rendering</h3><p>This artist’s interpretation draws on the layout and architecture of Brihadeeshwar Temple in Thanjavur. This present-day courtyard uses modeled proportions and details.</p>
@@ -49,7 +57,7 @@
         <p>The dressed stone uses <a href="https://polyhaven.com/a/tiger_rock">Tiger Rock from Poly Haven (CC0)</a>. Its colour and surface relief are adjusted to suggest weathered granite.</p>
         <p>Carved bays and reliefs textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Thanjavur_Big_Temple_View.jpg">Writer hit</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Natraja_at_Brihadeeswara_temple%2C_Tanjore.jpg">T.R.Shashwath</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>), <a href="https://commons.wikimedia.org/wiki/File:1010_CE_Brihadishwara_Shiva_Temple%2C_dvarapalas%2C_built_by_Rajaraja_I%2C_Thanjavur_Tamil_Nadu_India_%283%29.jpg">Richard Mortel</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), <a href="https://commons.wikimedia.org/wiki/File:1010_CE_Brihadishwara_Shiva_Temple%2C_wall_relief%2C_built_by_Rajaraja_I%2C_Thanjavur_Tamil_Nadu_India.jpg">Richard Mortel</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>). The adaptations retain the linked licenses.</p>
         <p>Vimana tiers and eastern sculpture textures adapted from <a href="https://commons.wikimedia.org/wiki/File:Ancient_Thanjavur_Brihadeeswarar_Temple_Tower_photo.jpg">Harishsudhan</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Brihadisvara_Temple-Thanjavur-TamilNadu-rustic.jpg">iamcvijay</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). The adaptations retain the linked licenses.</p>
-        <p>Granite columns use <a href="https://commons.wikimedia.org/wiki/File:Cloister_of_big_temple_Thanjavur.jpg">Sindugab's cloister photograph</a> (CC0).</p>
+        <p>The column texture was cropped, straightened and colour-balanced from <a href="https://commons.wikimedia.org/wiki/File:Cloister_of_big_temple_Thanjavur.jpg">Sindugab’s photo</a> (CC0). Column and bracket profiles are estimated from <a href="https://commons.wikimedia.org/wiki/File:The_Cloister_Mandapam,_in_One_point_perspective.jpg">the cloister passage</a> and <a href="https://commons.wikimedia.org/wiki/File:Cloister_of_Thanjavur_Big_temple.jpg">the courtyard view</a>.</p>
         <p>The Keralantakan west elevation and roof details use
           <a href="https://commons.wikimedia.org/wiki/File:%22A_beautiful_Big_Temple_Kerlanthakan_entrance_backside%22.JPG" target="_blank" rel="noopener noreferrer">Thamizhpparithi Maari&rsquo;s photograph</a>.
           The photograph and its cropped, mapped relief textures are available under
@@ -66,9 +74,10 @@
           <a href="https://commons.wikimedia.org/wiki/File:Top_of_Brihadisvara_Temple,_Thanjavur.jpg" target="_blank" rel="noopener noreferrer">Top of Brihadisvara Temple, Thanjavur by simianwolverine</a>,
           licensed under <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a>.</p>
       </section>
-      <section id="mapView" hidden><h2>Temple grounds</h2><p>The Maratha arch (1) leads straight into Keralantakan (2). Cross the gardens to enter the inner courtyard through Rajarajan (3). Choose Compound from above for the full layout. Start walking to return to the Maratha entrance.</p>
+      <section id="mapView" hidden><h2>Temple grounds</h2><p>North is up. The arrow shows your position and direction.</p>
         <canvas id="plan" width="400" height="230" aria-label="Plan of the courtyard with current position"></canvas>
         <div id="locations"></div>
+        <p>Walk to leave the aerial view. Press M to toggle the map.</p>
       </section>
     </dialog>
   </main>

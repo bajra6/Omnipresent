@@ -1,6 +1,6 @@
 import {shikhara} from './vimana.js';
 import {ashlar,buildEnds} from './gate-stone.js';
-import {outer} from './precincts.js';
+import {inner,outer} from './precincts.js';
 
 const {sin,cos,PI,abs,max,min,pow}=Math;
 const TAU=2*PI;
@@ -389,21 +389,24 @@ export function buildVimanaCrown(T,root,x,y,z,materials,nandi,map){
 // The central walk and railings align with the lawns in compound.js.
 // The path and the low edging stay walkable, with openings at both ends.
 function garden(box,put,z,block){
+  const span=z-inner.east-12.3;
+  const edges=Math.ceil((span+1.2)/.9),length=(span+1.2)/edges;
+  const bays=Math.round(span/1.46),pitch=span/bays;
   for(const side of [-1,1]){
-    for(let i=0;i<21;i++)box(side*2.13,.066,-6.63-i*.9,.179,.134,.894,'#bfa482');
+    for(let i=0;i<edges;i++)box(side*2.13,.066,-6.18-(i+.5)*length,.179,.134,length-.006,'#bfa482');
 
     // Dark painted railings, with short gaps where the paths cross.
-    for(let i=0;i<12;i++){
+    for(let i=0;i<bays;i++){
       if(i===2 || i===3)continue;
-      const d=-7.36-i*1.46;
-      block(side*2.228,z+d,.042,1.46);
-      for(const y of [.19,.746])box(side*2.228,y,d,.036,.034,1.47,'#314538','metal');
+      const d=-6.63-(i+.5)*pitch;
+      block(side*2.228,z+d,.042,pitch);
+      for(const y of [.19,.746])box(side*2.228,y,d,.036,.034,pitch+.01,'#314538','metal');
       for(let j=0;j<8;j++){
         const h=j===0?.875:.804;
-        put('shaft',side*2.228,h*.5,z+d+.73-j*.1825,.028,h,.028,'#324532','metal');
+        put('shaft',side*2.228,h*.5,z+d+pitch*(.5-j/8),.028,h,.028,'#324532','metal');
       }
     }
-    put('shaft',side*2.228,.43,z-24.15,.041,.86,.041,'#314538','metal');
+    put('shaft',side*2.228,.43,z-6.63-span,.041,.86,.041,'#314538','metal');
   }
 }
 
