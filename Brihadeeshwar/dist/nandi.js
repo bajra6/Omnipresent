@@ -1,12 +1,8 @@
 import {carveNandi} from './nandi-stone.js';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
-export const pavilionZ=20.4;
-const rise=.165, run=.31, steps=7, deck=.36+rise*steps;
-export function pavilionHeight(x,z){
-  const outside=Math.max(Math.abs(x)-4.92,Math.abs(z-pavilionZ)-5.4);
-  return Math.max(0,Math.min(deck,deck-outside*rise/run));
-}
+import {buildMandapam,deck,pavilionZ} from './nandi-mandapam.js';
+export {pavilionHeight} from './nandi-mandapam.js';
 
 // Project the granite in three directions to keep the grain at the same
 // physical scale across the brow, cheeks and flanks, without any UV seams.
@@ -228,36 +224,13 @@ function sculpture(T,group,rock,put){
       detail('small',q,.047,.048,.046,hue,random()*PI,random()*PI,0,'fabric');
     }
   }
-  // Reflected courtyard light reaches the underside of the muzzle.
-  const bounce=new T.PointLight(0xfff1dc,17,6.6,2);
-  bounce.position.set(-2.76,3.15,-3.78);
-  const daylight=new T.PointLight(0xe3f1ff,21,6.4,2);
-  daylight.position.set(3.45,3.08,-2.84);
-  group.add(bounce,daylight);
   return geometry;
 }
 
-export function buildPavilion(T,root,{put,block,pillars,face,figure,friezeCourse,materials}){
-  const z=pavilionZ,roof=deck+4.94;
-  const sand='#b8a38a',light='#cab79c',grey='#948473';
-  const box=(x,y,d,w,h,l,col=sand)=>put('box',x,y,z+d,w,h,l,col);
-  // Broad, walkable perimeter treads. The elevation function uses these
-  // same dimensions and smooths the risers for the first-person camera.
-  for(let i=0;i<steps;i++){
-    const extra=(steps-1-i)*run*2;
-    const w=9.84+extra, d=10.8+extra;
-    const slabs=Math.round(w/1.65);
-    for(let j=0;j<slabs;j++){
-      const x=(j+.5)*w/slabs-w/2;
-      for(const s of [-1,1]){
-        box(x,.36+(i+.5)*rise,s*(d-run)/2,w/slabs-.005,rise,run,i%2?light:sand);
-        box(s*(w-run)/2,.36+(i+.5)*rise,x*(d-2*run)/w,run,rise,(d-2*run)/slabs-.005,sand);
-      }
-    }
-    box(0,.36+(i+.5)*rise,0,w-2*run,rise,d-2*run,sand);
-    box(0,.36+(i+.5)*rise-.012,0,w-.045,rise-.024,d-.045,grey);
-  }
-  box(0,deck+.071,-.22,3.54,.142,6.69,grey);
+export function buildPavilion(T,root,kit){
+  const {put,block,face,materials}=kit;
+  const z=pavilionZ,box=buildMandapam(T,root,kit);
+  box(0,deck+.071,-.22,3.54,.142,6.69,'#927861');
   box(0,deck+.168,-.22,3.38,.052,6.54,'#635143');
   box(0,deck+.228,-.22,3.48,.068,6.6,'#827669');
   const bull=new T.Group();
@@ -279,50 +252,5 @@ export function buildPavilion(T,root,{put,block,pillars,face,figure,friezeCourse
       f('pot',u,deck+1.216,0,.061,.097,.061,bronze,'metal');
     }
   }
-  for(const x of [-4.17,-1.94,1.94,4.17]){
-    for(const d of Math.abs(x)>3?[-4.72,0,4.72]:[-4.72,4.72]){
-      pillars(face(x,z+d,0,0),0,deck,roof-deck,.87);
-      block(x,z+d,.92,.92);
-      box(x,roof-.34,d,1.54,.24,1.27,light);
-      box(x,roof-.16,d,1.86,.18,1.4,sand);
-      for(const s of [-1,1]){
-        figure(face(x,z+d,s*PI/2,.31),0,deck+.83,.71);
-        figure(face(x,z+d,s===1?0:PI,.31),0,deck+.88,.68);
-      }
-    }
-  }
-  // Flat eaves, stone corbels and inset painted coffers.
-  for(const x of [-4.17,-1.94,1.94,4.17]) box(x,roof-.125,0,.39,.28,10.46,grey);
-  for(const d of [-4.72,-1.65,1.65,4.72]) box(0,roof-.1,d,9.93,.226,.32,grey);
-  box(0,roof+.13,0,10.12,.26,11.05);
-  box(0,roof+.32,0,10.45,.12,11.38,grey);
-  box(0,roof+.455,0,10.63,.15,11.56,light);
-  box(0,roof+.6,0,10.12,.14,11.04);
-  friezeCourse(0,z,roof+.13,10.12,11.05,.25,'lions');
-  friezeCourse(0,z,roof+.455,10.63,11.56,.145,'lotus');
-  const mural=new T.TextureLoader().load(new URL('./textures/nandi-lotus.jpg',import.meta.url).href);
-  mural.colorSpace=T.SRGBColorSpace;
-  mural.anisotropy=8;
-  const paint=new T.MeshStandardMaterial({map:mural,roughness:.98,emissiveMap:mural,emissive:0x999186});
-  for(const x of [-3.055,0,3.055]) for(const d of [-3.185,0,3.185]){
-    const panel=new T.Mesh(new T.PlaneGeometry(x?2.23:3.88,d?3.07:3.3),paint);
-    panel.rotation.x=PI/2;
-    panel.position.set(x,roof-.017,z+d);
-    root.add(panel);
-  }
-  const sign=document.createElement('canvas');
-  sign.width=768;sign.height=176;
-  const ctx=sign.getContext('2d');
-  ctx.fillStyle='#efe2c9';ctx.fillRect(0,0,768,176);
-  ctx.strokeStyle='#66412d';ctx.lineWidth=12;ctx.strokeRect(0,0,768,176);
-  ctx.fillStyle='#8a2d22';ctx.font='bold 115px "Nirmala UI", sans-serif';ctx.textAlign='center';
-  ctx.fillText('சிவ சிவ',384,123,725);
-  const label=new T.CanvasTexture(sign);
-  label.colorSpace=T.SRGBColorSpace;
-  const board=new T.Mesh(new T.PlaneGeometry(2.21,.51),new T.MeshStandardMaterial({map:label}));
-  board.position.set(0,roof-.54,z+5.05);
-  root.add(board);
-  box(0,roof-.54,5,2.24,.54,.082,grey);
-  for(const s of [-1,1])box(s*.76,roof-.18,5,.024,.36,.024,grey);
   return monolith;
 }

@@ -76,15 +76,14 @@ export function plantGrounds(T,group,block){
       place(clusters,tipX,tipY,tipZ,range(-.28,.28),theta,range(-.35,.35),size,h*range(.155,.228),size*range(.82,1.154),grade);
     }
   }
-  // Restart the seeded layout at each group of three bays so removing
-  // the palms leaves the existing broadleaf trees and paths in place.
-  const baySeeds=[2653045716,1115974856,2851585827,3135559250,4065810204,
-    2460096295,849332550,3642625065,903303019,2007092090];
+  // Preserve the original grove layout on both sides of the walk.
+  seed=1565711274;
+  const returnSeeds=[3560376501,2168353979,3225190584,1059010246,3144068004,
+    2127619794,3864937275,2226478929,2245420279];
   for(let j=0;j<27;j++){
-    if(j===0)seed=baySeeds[0];
-    else if(j%3===1)seed=baySeeds[(j+2)/3];
     const z=inner.west-2+j*6.61;
     tree(range(42.1,46.8),z,range(6.2,12.6),range(3.48,5.452));
+    if(j%3===0)seed=returnSeeds[j/3];
     if(j%4===2)tree(-47,z+range(-1,1),range(5.42,9.37),range(3.16,3.748));
   }
   for(let j=-6;j<=6;j++)tree(j*6.81,outer.west+range(4.88,8.411),range(6.67,13),range(3.24,5.14));

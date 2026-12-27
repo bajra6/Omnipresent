@@ -32,7 +32,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 // Balance reflected colour across daylight, hazy and backlit source images.
 // Bump is secondary to physical relief. Never displace the masonry by its
 // photographic brightness, which would turn cast shadows into cavities.
-export function stonePhoto(T,map,exposure,black,granite){
+export function stonePhoto(T,map,exposure,black,granite,contrast=1){
   const m=new T.MeshStandardMaterial({map,roughness:.91,side:T.DoubleSide,
     bumpMap:map,bumpScale:.026,emissiveMap:map,emissive:0x724828});
   m.onBeforeCompile=shader=>{
@@ -40,7 +40,7 @@ export function stonePhoto(T,map,exposure,black,granite){
     shader.vertexShader='varying vec3 cutPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n cutPosition = position;');
     shader.fragmentShader='uniform sampler2D mineralMap; varying vec3 cutPosition;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-      vec3 src = texture2D(map,vMapUv).rgb;
+      vec3 src = mix(vec3(.19),texture2D(map,vMapUv).rgb,${contrast.toFixed(3)});
       float y = dot(src,vec3(.38,.5,.12));
       float level = max(0.0,(y-${black.toFixed(4)})*${exposure.toFixed(3)});
       float patina = clamp(src.r-src.g,-.1,.16);
@@ -55,7 +55,7 @@ export function stonePhoto(T,map,exposure,black,granite){
       totalEmissiveRadiance *= stoneValue * (.29 + .67 * vColor.r);
     `);
   };
-  m.customProgramCacheKey=()=> 'temple-granite-'+exposure+'-'+black;
+  m.customProgramCacheKey=()=> 'temple-granite-'+exposure+'-'+black+'-'+contrast;
   return m;
 }
 

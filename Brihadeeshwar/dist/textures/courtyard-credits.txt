@@ -1,0 +1,41 @@
+Brihadeeshwar courtyard | Photography credits
+
+The following images are resized or cropped for use on 3D models. The
+renderer samples individual details, adjusts stone colour and adds shading.
+Adapted photographs retain their respective Creative Commons licences.
+
+CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+
+ganapati-rear.jpg by Sugeesh
+https://commons.wikimedia.org/wiki/File:Back_view_of_Ganesh_Temple_Brihadeeswara_Temple.jpg
+
+ganapati.jpg by Vengolis
+https://commons.wikimedia.org/wiki/File:Brihadeeswarar_Temple_3533.jpg
+
+subramanya.jpg by Vengolis
+https://commons.wikimedia.org/wiki/File:Brihadeeswarar_Temple_3589.jpg
+
+subramanya-rear.jpg by Vengolis
+https://commons.wikimedia.org/wiki/File:Brihadeeswarar_Temple_3582.jpg
+
+muruga.jpg by Bernard Gagnon
+https://commons.wikimedia.org/wiki/File:Brihadeeswarar_Temple_03.jpg
+
+dancing.jpg by Wuselig
+https://commons.wikimedia.org/wiki/File:Brihadisvara_Temple-Museum-Chola_frescos-Siva_as_Nataraja-WUS-02677.jpg
+
+CC BY-SA 3.0
+https://creativecommons.org/licenses/by-sa/3.0/
+
+vinayaka.jpg by Bernard Gagnon
+https://commons.wikimedia.org/wiki/File:Ganesha,_Brihadeeswarar_Temple.jpg
+
+chandesha.jpg by Vinayaraj
+https://commons.wikimedia.org/wiki/File:Thanjavur_-_Brihadisvara_Temple_(21).jpg
+
+karuvurar.jpg by Hari Shankar05
+https://commons.wikimedia.org/wiki/File:Mahan_Sri_Karuvurar.jpg
+
+The project uses a shared granite scan from Poly Haven.
+https://polyhaven.com/a/granite

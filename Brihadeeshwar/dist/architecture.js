@@ -103,52 +103,13 @@ export function buildArchitecture(THREE, scene) {
     const s=Math.sin(yaw),c=Math.cos(yaw);
     return (form,u,y,v,w,h,d,col,mat,rot=0,rz=0,rx=0)=>put(form,cx+c*u+s*(r+v),y,cz-s*u+c*(r+v),w,h,d,col,mat,yaw+rot,rz,rx);
   }
-  function friezeCourse(x,z,y,width,depth,height,pattern) {
-    // Fit a whole number of relief sections to each face, including the corners.
-    for (let side=0;side<4;side++) {
-      const span = side%2 ? depth : width;
-      const distance = (side%2 ? width : depth)/2;
-      const place = face(x,z,side*pi/2,distance+.012);
-      const count = Math.max(1,Math.round(span/(height*(pattern==='lotus'?11:7.6))));
-      const section = span/count;
-      for(let i=0;i<count;i++) {
-        place(pattern,(i+.5)*section-span/2,y,0,section,height,1,'#e1cfb7','frieze');
-      }
-    }
-  }
-  let guardian = 0;
-  function figure(f,u,y,a) {
-    const height = 2.46*a;
-    const width = .98*a;
-    const center = y+height/2;
-    f('box',u,center,.025*a,width+.12*a,height+.1*a,.15*a,shadow);
-    const carving = a < .8 ? 'miniature' : 'guardian';
-    f(carving+guardian,u,center,.105*a,width,height,a,'#fff1dc','carving');
-    guardian = (guardian+1)%4;
-    for(const side of [-1,1]){
-      const post=u+side*.56*a;
-      f('shaft',post,center,.115*a,.135*a,height,.15*a,ledge);
-      f('capital',post,y+height-.12*a,.12*a,.24*a,.24*a,.25*a,light);
-    }
-    f('box',u,y,.11*a,1.39*a,.14*a,.44*a,ledge);
-    f('box',u,y+height,.12*a,1.42*a,.11*a,.43*a,light);
-    f('slope',u,y+height+.115*a,.11*a,1.55*a,.14*a,.49*a,ledge);
-  }
-  function pillars(f,u,y,h,w=1) {
-    let level=y;
-    const stack=(shape,hh,ww,dd,shade)=>{f(shape,u,level+hh*h/2,0,ww*w,hh*h,dd*w,shade);level+=hh*h;};
-    stack('box',.08,1.07,1.07,ledge);stack('slope',.09,1.03,1.03,light);stack('box',.18,.79,.79,sandstone);
-    stack('shaft',.33,.81,.81,ledge);stack('box',.11,.74,.74,light);
-    stack('shaft',.04,.89,.89,ochre);stack('capital',.10,1.13,1.13,light);
-    stack('box',.035,1.25,1.25,sandstone);stack('slope',.035,1.59,1.27,light);
-  }
   installCarving(THREE,geometries);
   const dressed=(form,x,y,z,w,h,d,tint,kind='trim',...rotation)=>
     put(form,x,y,z,w,h,d,tint,kind==='trim'?'granite':kind,...rotation);
   const kit={put:dressed,block,materials:{...materials,trim:granite},photos:new Map()};
   const crownBase=buildSanctuary(THREE,root,kit);
   buildHalls(THREE,root,kit);
-  const nandi=buildPavilion(THREE,root,{put,block,pillars,face,figure,friezeCourse,materials});
+  const nandi=buildPavilion(THREE,root,{put,block,face,materials});
   buildVimanaCrown(THREE,root,0,crownBase,-56,kit.materials,nandi,kit.vimanaMap);
   buildRajarajan(THREE,root,{put,block,materials});
   buildCloister(THREE,root,{put:dressed,materials,block,geometries});

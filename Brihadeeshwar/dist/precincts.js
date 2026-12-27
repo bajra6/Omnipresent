@@ -33,7 +33,7 @@ export function locationName(x,z){
   if(z>inner.east-5)return 'Rajarajan Tiruvasal';
   if(x>17 && x<31 && z>36 && z<44)return 'Nataraja mandapa';
   if(x>18 && x<32 && z< -52 && z> -82)return 'Subramanya shrine';
-  if(x< -11 && x> -20 && z< -67 && z> -86)return 'Ganesha shrine';
+  if(x< -11 && x> -20 && z< -65 && z> -86)return 'Ganesha shrine';
   if(x>5.4 && x<13 && z< -69 && z> -84)return 'Karuvoorar shrine';
   if(x>12 && x<21 && z< -46 && z> -55)return 'Chandikesvara shrine';
   if(x>5 && x<32 && z>4.7 && z<14.3)return 'Periyanayaki Amman';
