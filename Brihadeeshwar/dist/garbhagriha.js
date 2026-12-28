@@ -1,10 +1,12 @@
-import {atelier,gold,bronze,cream,red,black} from './devotional.js';
+import {atelier,bronze} from './devotional.js';
+import {batch} from './temple-stone.js';
+import {ritualMetal,pujaMaterial} from './puja.js';
 import {stonework,blossom,porchColumn} from './shrine-stone.js';
 
 const {PI,cos,sin,sqrt,max}=Math;
 export function garbhagriha(T,g,kit,floor,Z){
   const a=atelier(T,g,'Rajarajeshvara',0,floor,Z,1,kit.materials.granite.map);
-  const {turn,bead,grid,wire,chain,lamp}=a;
+  const {turn,grid,wire,lamp}=a,tau=2*PI;
   // IGNCA, Linga panel 01. Three courses, .60 + .45 + .60 m.
   const base=0x413532;
   turn('stone',base,0,0,0,[[0,0],[0,2.18],[.034,2.23],[.118,2.23],[.152,2.2],
@@ -22,76 +24,96 @@ export function garbhagriha(T,g,kit,floor,Z){
   });
   for(const s of [-1,1])grid('stone',base,6,1,(u,v)=>
     [2.036+u*.456,1.651-.028*u-.182*(1-v),s*(.29-.09*u)]);
-  const stone=0x201f21;
-  turn('stone',stone,0,0,0,[[1.61,.75],[2.89,.75],[3.12,.748],[3.228,.739],
-    [3.344,.715],[3.437,.678],[3.534,.608],[3.626,.504],[3.691,.389],
-    [3.729,.241],[3.745,.113],[3.75,0]],112,(p,t)=>{
-      p[3]=.83+.12*sin(t*16)+.054*sin(p[1]*73+t*4);return p;
+  // The passage opens into the gallery on both sides of the threshold.
+  // Keep the clear crossing at z=-48.3, outside the protected chamber.
+  kit.block(0,Z+2.39,5,9.78);
+  const stone=new T.MeshStandardMaterial({map:null,side:T.DoubleSide});
+  const metal=ritualMetal(T,a.group);
+  const surface=(x,y,z,u,v,l=1)=>[x,y,z,u/1254,v/1254,l];
+  // Wrap the markings around a 1.50 m shaft. Only the front bears ash,
+  // kumkum and the chain. Return the sides into plain polished granite.
+  const shaft=[[1.603,.75,1222],[2.31,.75,696],[2.39,.75,652],[2.592,.75,440],
+    [2.731,.75,398],[2.852,.75,361],[3.203,.749,192],[3.269,.732,165],[3.34,.719,141],
+    [3.452,.669,120],[3.551,.594,104],[3.619,.495,93],[3.69,.365,85],
+    [3.73,.214,81],[3.75,.001,79]];
+  const polished=batch(T,a.group,stone);
+  const shell=(t,py,r)=>surface(r*sin(t),0,r*cos(t),245+157*sin(t),py,.7+.31*cos(t));
+  polished.grid(128,shaft.length-1,(u,v)=>{
+    const [y,r,py]=shaft[Math.round(v*(shaft.length-1))],t=(u-.5)*2*PI;
+    const p=shell(t,py,r);p[1]=y;
+    if(cos(t)<0){p[3]=(97+12*sin(t*2))/1254;p[4]=(525+66*cos(t))/1254;}
+    return p;
+  });
+  // A separate pleated silk wrap and raised centre pleat.
+  metal.grid(128,40,(u,v)=>{
+    const t=2*PI*(u-.5),f=.5+.5*cos(15*t+v*1.73);
+    const r=.77+.014*f+.007*sin(31*t+v*5)+.033*(1-v)**3+.022*max(0,cos(t))**36;
+    const p=shell(t,1213-526*v,r);
+    p[1]=1.622+.818*v-.044*cos(t)+.009*sin(7*t+v);
+    p[3]=(245+174*sin(t))/1254;
+    p[5]=.8+.19*f;return p;
+  });
+  // The strands wrap the shoulders and hang free at the pedestal.
+  for(const s of [-1,1]){
+    const path=new T.CatmullRomCurve3([[0,3.789,.025],[.346,3.719,.123],[.644,3.49,.235],
+      [.765,3.141,.307],[.796,2.64,.321],[.815,2.13,.37],[.856,1.658,.486]]
+      .map(([x,y,z])=>new T.Vector3(x*s,y,z)));
+    const frames=path.computeFrenetFrames(96,false),pts=path.getSpacedPoints(96);
+    metal.grid(16,96,(u,v)=>{
+      const k=Math.round(v*96),t=u*2*PI,r=.057+.007*sin(223*v)+.004*cos(7*t+51*v);
+      const p=pts[k].clone().addScaledVector(frames.normals[k],r*sin(t)).addScaledVector(frames.binormals[k],r*cos(t));
+      return surface(p.x,p.y,p.z,245+s*(197+13*sin(t)),245+953*v,.81+.18*cos(v*173));
     });
-  // Keep the threshold clear of the lamps without closing the outer gallery.
-  kit.block(0,Z+1.28,5,7.56);
+  }
+  // Flower medallion resting at the crown.
+  metal.grid(36,20,(u,v)=>{
+    const t=tau*u,f=PI*v,q=sin(f);
+    return surface(.205*q*sin(t),3.746-.108*cos(f),.174+.129*q*cos(t),248+55*q*sin(t),50+32*cos(f));
+  });
 
-  // Ivory cloth and its zari border follow the stone, including the back.
-  grid('silk',cream,128,24,(u,v,j)=>{
-    const t=2*PI*u,r=.773+.016*cos(t*15)+.01*sin(t*29+v*3)+.044*(1-v)**4;
-    const y=1.631+v*.904-.061*cos(t)+.007*sin(67*v+t*6);
-    return [r*sin(t),y,r*cos(t),.87+.1*sin(35*v+t*4)+.08*cos(t*15),
-      j===2||j===20||j===23?0x983216:j<3||j>19?gold:cream];
-  });
-  // The crest, ash bars and bindu are fitted to the curvature of the shaft.
-  const front=(x,y,d=.013)=>{
-    const r=.75*sqrt(max(.001,1-(max(0,y-3.16)/.594)**2));
-    return [x,y,d+sqrt(max(.001,r*r-x*x))];
-  };
-  for(let j=0;j<3;j++)grid('silk',0xfff4d6,54,4,(u,v)=>{
-    const x=(u-.5)*.831,h=2.773+j*.134+.095*v+.004*sin(8*u+j);
-    return [...front(x,h,.013+.003*sin(PI*v)),.99+.084*cos(u*26+j)];
-  });
+  // Thiruvachi: relief work on two shafts, a recessed repouss? panel,
+  // a curved rim with a scalloped silhouette and the projecting crest.
+  const archY=3.476;
+  const pillar=[[1.57,60,1225],[1.68,59,1199],[1.72,48,1190],[1.845,46,1088],
+    [1.874,42,1069],[1.91,50,1044],[1.994,45,998],[2.264,44,888],
+    [2.31,50,878],[2.39,43,797],[2.861,41,558],[2.924,47,525],
+    [3.03,45,483],[3.132,56,447],[3.184,66,433],[3.254,64,423],
+    [3.385,55,387],[3.52,55,347],[3.65,45,291]];
   for(const s of [-1,1]){
-    wire('metal',gold,[front(s*.391,2.766,.021),front(s*.407,2.94,.023),front(s*.398,3.14,.019)],.021);
-    const path=Array.from({length:15},(_,i)=>{
-      const t=i/14;
-      return front(.18*s*sin(t*PI)**.81,3.268+t*.421,.028);
+    metal.grid(40,pillar.length-1,(u,v)=>{
+      const [h,r,py]=pillar[Math.round(v*(pillar.length-1))],t=tau*u;
+      const w=r*.0069;
+      return surface(1.344*s+w*sin(t),h,-1.136+.53*w*cos(t),765+211*s+.91*r*sin(t),py,.63+.26*cos(t));
     });
-    chain(path,.019,18,true);
-    wire('metal',gold,[front(s*.293,3.243),front(s*.117,3.204),front(0,3.194)],.018);
   }
-  for(const [h,r] of [[2.638,.097],[3.44,.042]]){
-    const z=front(0,h,.025)[2];
-    bead('metal',gold,0,h,z,r,r,.016,24);
-    bead('silk',red,0,h,z+.013,r*.52,r*.52,.015,20);
-  }
+  metal.grid(52,40,(u,v)=>{
+    const x=2*u-1,top=archY+1.005*sqrt(max(0,1-x*x));
+    return surface(1.192*x,1.56+(top-1.56)*v,-1.48-.092*cos(PI*x),
+      765+147*x,1160-(816+116*sqrt(max(0,1-x*x)))*v,.56);
+  });
+  metal.grid(136,32,(u,v)=>{
+    const t=PI*u,c=cos(t),s=sin(t);
+    const r=145+v*(113+13*cos(20*t));
+    return surface(.00663*r*c,archY+.00489*r*s,-1.253+.154*sin(PI*v)+.052*cos(5*PI*v),
+      766+r*c,354-.91*r*s,.68+.16*sin(v*PI));
+  });
+  const crest=[[3.975,2,244],[4.11,29,185],[4.32,50,144],[4.43,99,121],
+    [4.626,77,76],[4.75,49,40],[4.82,2,20]];
+  metal.grid(36,crest.length-1,(u,v)=>{
+    const [h,r,py]=crest[Math.round(v*(crest.length-1))],t=tau*u;
+    return surface(.0058*r*sin(t),h,-1.023+.0017*r*cos(t),775+r*sin(t),py,.87);
+  });
+  // One atlas is shared with the lamp bodies. Give the stone its own
+  // specular response so a lamp reflects differently on stone and brass.
+  metal.finish();
+  const atlas=pujaMaterial(T).map;
+  stone.map=stone.bumpMap=stone.emissiveMap=atlas;
+  stone.emissive.set(0x9b8980);stone.roughness=.39;stone.bumpScale=.00062;
+  polished.finish();
+  a.flowers(0,1.644,2.019,4.36,123,2.16);
   for(const s of [-1,1]){
-    const line=(dx,dz)=>[[0,3.778,.012],[s*dx*.62,3.687,.203],[s*dx,3.39,dz*.89],
-      [s*dx*1.046,3.142,dz],[s*dx*1.084,2.45,dz],[s*dx*1.137,1.717,dz+.074]];
-    chain(line(.612,.478),.027,49,true);
-    wire('silk',0x8f1624,line(.725,.336),v=>.046+.009*cos(198*v),72);
-    wire('metal',gold,line(.762,.261),.016,36);
-  }
-  chain([[-.344,2.85,.709],[-.291,2.314,.761],[-.16,2.026,.824],[0,1.937,.851],
-    [.16,2.026,.824],[.291,2.314,.761],[.344,2.85,.709]],.021,57);
-  for(let i=0;i<83;i++){
-    const t=(i-41)*.031,r=1.86+.129*cos(i*13);
-    bead('silk',i%5<2?red:i%7?cream:gold,sin(t)*r,1.642+.009*sin(i),cos(t)*r,.051,.039,.056,6);
-  }
-  // Tall brass lamps either side, oil flames in front of the threshold.
-  for(const s of [-1,1]){
-    lamp(1.203*s,0,2.954,1.72);
-    kit.block(s*1.203,Z+2.954,.52,.52);
-    lamp(s*1.423,1.636,.712,1.859);
-    for(const h of [2.159,2.486,2.818])
-      turn('metal',gold,s*1.423,h,.712,[[0,.047],[.044,.153],[.082,.221],[.104,.22],[.091,.044]]);
-  }
-  // Embossed prabha behind the stone and a suspended ablution vessel.
-  for(let j=0;j<3;j++){
-    const r=1.625+j*.069;
-    wire('metal',j===1?bronze:gold,Array.from({length:35},(_,i)=>
-      [r*cos(i*PI/34),2.723+r*sin(i*PI/34),-.681]),j===1?.065:.029,52,10);
-    for(const s of [-1,1])wire('metal',gold,[[s*r,1.58,-.681],[s*r,2.73,-.681]],.044,2);
-  }
-  for(let i=0;i<47;i++){
-    const t=i*PI/46;
-    bead('metal',gold,1.704*cos(t),2.723+1.704*sin(t),-.596,.046,.046,.032,8);
+    lamp(1.179*s,0,2.898,1.84);
+    a.flowers(.879*s,0,2.883,.389,15+s);
   }
   turn('metal',bronze,0,4.181,0,[[0,.024],[.061,.027],[.088,.091],[.115,.154],
     [.169,.226],[.241,.246],[.295,.224],[.365,.142],[.412,.144],[.432,.185],[.459,.178],[.441,0]],40);
@@ -116,6 +138,6 @@ export function garbhagriha(T,g,kit,floor,Z){
   for(let j=0;j<7;j++)for(let k=-1;k<=1;k++)
     slab(k*1.041,.005,2.798+j*1.035,1.039,.016,1.033,.65);
   finish();a.finish();
-  const light=new T.PointLight(0xffc275,16,7,2);
+  const light=new T.PointLight(0xffdb9c,11,7,2);
   light.position.set(-.627,2.949,2.53);a.group.add(light);
 }

@@ -11,7 +11,6 @@ export function pavilionHeight(x,z){
   const a=Math.abs(x),d=z-pavilionZ;
   if((a<=halfWidth&&Math.abs(d)<=halfLength)||(a<=2.74&&d>=-porchEnd&&d<0))return deck;
   let distance=Infinity;
-  if(a<=stairWidth/2)distance=d-halfLength;
   if(Math.abs(d)<=stairWidth/2)distance=a-halfWidth;
   return distance>=0&&distance<approach?deck-distance*rise/run:0;
 }
@@ -298,8 +297,8 @@ function platform(cut,box,block){
     block(x,z+d,Math.abs(c)*length+.055,Math.abs(s)*length+.055);
   }
   const end=stairWidth/2;
+  edge(0,halfLength,0,halfWidth*2);
   for(const s of [-1,1]){
-    edge(s*(halfWidth+end)/2,halfLength,0,halfWidth-end);
     edge(s*(halfWidth+2.74)/2,-halfLength,PI,halfWidth-2.74);
     for(const t of [-1,1])edge(s*halfWidth,t*(halfLength+end)/2,s*PI/2,halfLength-end);
     edge(s*2.74,-(halfLength+porchEnd)/2,s*PI/2,porchEnd-halfLength);
@@ -319,7 +318,7 @@ function platform(cut,box,block){
 
 // All seven worn lips, the raked cheeks and the rolled ends are solid profiles.
 function flights(stone,block){
-  for(const [x,d,a] of [[0,halfLength,0],[halfWidth,0,PI/2],[-halfWidth,0,-PI/2]]){
+  for(const [x,d,a] of [[halfWidth,0,PI/2],[-halfWidth,0,-PI/2]]){
     const s=sin(a),c=cos(a);
     const point=(u,y,v,ao)=>[x+c*u+s*v,y,pavilionZ+d-s*u+c*v,0,0,ao];
     for(let i=0;i<steps;i++){

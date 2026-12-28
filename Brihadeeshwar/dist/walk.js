@@ -33,7 +33,7 @@ const views=[
   {name:'Mukha mandapa',x:0,z:-8.22,yaw:0,pitch:0.093},
   {name:'Maha mandapa',x:0,z:-24,yaw:0,pitch:0},
   {name:'Antarala',x:0,z:-40.93,yaw:0,pitch:0},
-  {name:'Sanctuary threshold',x:0,z:-49.14,yaw:0,pitch:.066,lens:49},
+  {name:'Sanctuary threshold',x:0,z:-47.81,yaw:0,pitch:.022,lens:45},
   {name:'Pradakshina path',x:6.95,z:-49.27,yaw:0,pitch:0},
   {name:'Vimana south',x:-29,z:-56,yaw:Math.PI/2,pitch:.568,lens:79},
   {name:'Periyanayaki Amman',x:1.31,z:5.51,yaw:2.037,pitch:.168,lens:56},

@@ -1,3 +1,4 @@
+import {offerings} from './puja.js';
 import {carveNandi} from './nandi-stone.js';
 
 const PI=Math.PI, TAU=2*PI, {sin,cos}=Math;
@@ -239,6 +240,8 @@ export function buildPavilion(T,root,kit){
   root.add(bull);
   materials.fabric=new T.MeshStandardMaterial({roughness:.82});
   const monolith=sculpture(T,bull,materials.trim,put);
+  offerings(T,bull,0,.003,-3.41,2.42,23);
+  offerings(T,bull,0,.003,2.975,2.07,73);
   // Leave a small viewing margin outside the rail on every side.
   block(0,z-.22,4.63,7.86);
   const bronze='#ac7840';

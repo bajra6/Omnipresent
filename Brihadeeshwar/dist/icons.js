@@ -1,4 +1,4 @@
-import {atelier,bronze,gold,cream,red} from './devotional.js';
+import {atelier,bronze,gold} from './devotional.js';
 import {figures} from './sculpture.js';
 
 const {PI,sin,cos}=Math,sides=[-1,1];
@@ -49,7 +49,7 @@ export function shrineAltar(T,b,site,id){
     const t=i*PI/28;
     bead('metal',gold,w*cos(t),1.416+.864*sin(t),-.342,.027,.026,.019,6);
   }
-  for(let j=-12;j<=12;j++)bead('silk',j%3?cream:red,j*.04,.027,.68+.044*sin(j*8),.034,.031,.029,6);
+  a.flowers(0,.002,.663,w*1.22,id.length*17);
   figures(T,b,a,id);
   a.finish();
 }

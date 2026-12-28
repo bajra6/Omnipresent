@@ -23,9 +23,9 @@ export function roundedSections(rows){
   });
 }
 
-function sculpt(T,parent,material,cx,bottom,scale,portrait=true){
+export function sculpt(T,parent,material,cx,bottom,scale,portrait=true,size){
   const mesh=batch(T,parent,material);
-  const width=portrait?1024:1536,height=portrait?1536:1024;
+  const width=size||(portrait?1024:1536),height=size||(portrait?1536:1024);
   const point=(x,y,z,shade)=>[(x-cx)*scale,(bottom-y)*scale,z*scale,x/width,y/height,shade];
   // Rows: height in image, left, right, sagittal radius and centre depth.
   function loft(rows,relief,n=32,reverse=false){

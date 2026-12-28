@@ -1,107 +1,103 @@
-import {roundedSections} from './sculpture.js';
 import {batch} from './temple-stone.js';
-import {atelier,bronze,gold} from './devotional.js';
+import {atelier} from './devotional.js';
+import {sculpt} from './sculpture.js';
 
-// Silhouettes traced in a 500 x 667 view of the Thanjavur museum bronze.
-// Profiles are in image space, with depth measured towards the visitor.
-// Only the cast surfaces use the photograph. The aureole, flying locks,
-// flames and jewellery have open spaces between them.
+const {PI,sin,cos}=Math,tau=PI*2;
 export function dancingShiva(T,b){
   const a=atelier(T,b.g,'Dancing Shiva',0,1.224,-4.068,1.132,b.granite);
-  const mat=b.A.photo('nataraja-bronze',0xffceb0,.0013);
-  mat.roughness=.38;mat.metalness=.26;
-  mat.color.multiplyScalar(3.3);mat.emissive.set(0xe6b491);
-  // At a turned edge the photographic sample can stray beyond the bronze
-  // onto the pale museum wall. Roll those bright pixels back into patina.
+  const mat=b.A.photo('ananda-tandava',0xefdfcd,.0014);
+  mat.roughness=.415;mat.metalness=.31;mat.emissive.set(0xa18a70);
+  // Keep the atlas background out of narrow edges on the sash and locks.
   mat.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-      vec3 casting=texture2D(map,vMapUv).rgb;
-      float spill=smoothstep(.18,.64,max(casting.g,casting.b));
-      casting=mix(casting,vec3(.052,.032,.018),spill);
-      diffuseColor.rgb*=casting;
-    `).replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=casting;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n diffuseColor.rgb=max(diffuseColor.rgb,vec3(.049,.022,.009));');
   };
-  mat.customProgramCacheKey=()=>'chola-bronze';
-  const bronzeCast=batch(T,a.group,mat);
-  const scale=.00399;
-  const xyz=(x,y,z)=>[(x-250)*scale,(653-y)*scale,z*scale];
-  const cast=(x,y,d,l)=>[...xyz(x,y,d),x/500,y/667,l];
-  function rings(rows,d,n=32){
-    rows=roundedSections(rows.map(([y,l,r,b,z=0])=>[y,l,r,b,z]));
-    bronzeCast.grid(n,rows.length-1,(u,v)=>{
-      const [y,left,right,r,q=0]=rows[Math.round((1-v)*(rows.length-1))],t=2*Math.PI*(u-.5);
-      const x=(left+right+(right-left)*Math.sin(t))*.5;
-      return cast(x,y,d+q+r*Math.cos(t),.83+.28*Math.cos(t));
-    });
-  }
-  // Cross-sections normal to each arm or leg, even where they cross.
-  function sweep(rows,n=20){
-    rows=roundedSections(rows);
-    bronzeCast.grid(n,rows.length-1,(u,v)=>{
-      const i=Math.round(v*(rows.length-1)),[x,y,z,r]=rows[i];
-      const p=rows[Math.max(0,i-1)],q=rows[Math.min(rows.length-1,i+1)];
-      const t=2*Math.PI*u,angle=Math.atan2(q[1]-p[1],q[0]-p[0]),w=r*Math.sin(t);
-      return cast(x-w*Math.sin(angle),y+w*Math.cos(angle),z+r*Math.cos(t),.82+.27*Math.cos(t));
-    });
-  }
-  rings([[536,218,249,18],[551,190,276,37],[568,161,294,68],[579,165,291,66],
-    [589,168,288,67],[601,165,292,66],[614,144,312,83],[632,132,319,93],[645,161,308,81],[654,208,270,35]],0,48);
-  rings([[508,188,202,3],[517,175,225,17],[524,173,281,21],[545,179,288,22],[560,201,279,15],[571,222,239,4]],13);
-  rings([[194,259,280,7],[207,250,289,19],[216,238,300,22],[230,209,314,31],
-    [244,209,317,37],[263,229,300,35],[281,239,293,27],[296,246,301,26],
-    [312,250,315,36],[328,244,320,37],[347,255,316,29],[361,286,297,5]],4);
-  rings([[111,257,266,3],[120,244,277,13],[135,234,289,19],[149,246,281,18],
-    [161,243,289,22],[174,242,288,24],[185,244,289,25],[198,245,288,25],
-    [209,253,283,21],[216,265,276,5]],28,36);
-  sweep([[277,331,0,22],[258,361,1,22],[237,389,1,20],[219,429,5,14],[226,443,6,13],
-    [239,469,9,13],[247,490,10,10],[256,512,12,10],[245,521,13,6],[227,522,14,1]]);
-  sweep([[308,340,25,10],[291,343,38,21],[259,334,43,18],[237,326,49,15],
-    [203,356,49,14],[170,389,54,9],[155,400,59,9],[138,408,60,11],[121,415,62,4]]);
-  sweep([[227,241,-7,14],[198,246,-9,16],[167,254,-14,11],[132,265,-14,10],
-    [115,245,-11,9],[98,218,-7,7],[95,198,-4,7],[103,185,1,2]]);
-  sweep([[301,234,-12,12],[322,249,-13,13],[352,278,-12,13],[372,294,-10,11],
-    [394,273,-6,11],[422,249,-4,6],[441,250,-3,6],[457,255,-3,1]]);
-  sweep([[221,244,26,14],[196,260,36,10],[165,281,44,10],[150,295,53,6],[168,271,59,6],[168,237,62,3]]);
-  sweep([[303,236,22,15],[280,242,41,17],[251,249,53,13],[223,252,61,14],
-    [191,265,65,10],[178,287,67,9],[174,309,68,5],[178,318,67,1]]);
-  const {wire,bead,lamp}=a;
-  const copper=0x855431,patina=0x543d2b;
-  function thread(points,w,col=patina,n=14){
-    wire('metal',col,points.map(p=>xyz(...p)),w*scale,n,7);
-  }
-  // A continuous, double-beaded rim, with individually curled fire tongues.
-  for(const [r,w,d,col] of [[204,11,-21,patina],[196,2,-12,bronze],[212,2,-12,copper]]){
-    const pts=Array.from({length:65},(_,j)=>[255+r*Math.sin(j*Math.PI/32),310-(r+11)*Math.cos(j*Math.PI/32),d]);
-    thread(pts,w,col,96);
-  }
-  for(let k=-20;k<=20;k++){
-    const t=k*Math.PI/23,c=Math.cos(t),s=Math.sin(t);
-    const point=(x,y)=>[255+(215+y)*s+x*c,310-(226+y)*c+x*s,-20];
-    for(const m of [-1,0,1]){
-      const h=m?16:23;
-      thread([point(0,-2),point(m*4,6),point(7*m+2,h*.73),point(7*m,h)],2.9,copper,6);
-    }
-    bead('metal',bronze,...xyz(...point(0,1)),.021,.021,.015,8);
-  }
+  mat.customProgramCacheKey=()=>'ananda-bronze';
+  const scale=.001918,base=1232,mid=617;
+  const {loft,limb,face,finish}=sculpt(T,a.group,mat,mid,base,scale,true,1254);
+  // Double lotus seat, reclining Apasmara, planted foot and bent knee.
+  loft([[981,409,824,157,0],[1001,398,830,202,0],[1017,385,841,224,0],
+    [1070,403,822,212,0],[1089,414,807,192,0],[1110,387,843,205,0],
+    [1158,348,878,238,0],[1183,345,879,242,0],[1209,325,902,249,0],
+    [1224,325,900,250,0],[1232,389,828,217,0]],(x,y,t)=>11*sin(23*t),72);
+  limb([[458,947,49,18],[513,945,52,41],[599,948,35,40],[646,941,23,39],[720,966,12,21],[745,973,31,10]]);
+  loft([[880,486,506,7,63],[899,460,523,35,65],[922,455,532,39,67],
+    [950,481,529,28,69],[962,499,506,5,68]]);
+  limb([[472,970,83,8],[510,979,97,17],[565,952,90,22],[572,934,68,15]]);
+  limb([[598,597,0,57],[579,673,2,39],[557,726,14,31],[587,784,26,31],
+    [617,858,38,21],[631,886,33,24],[589,904,52,15],[546,909,65,4]],1.16,28);
+  // Waist, chest, neck and the central crest. The nose, lips, eyelids and
+  // cheeks project forward, separately from the headdress and ear pendants.
+  loft([[267,604,660,25,6],[311,594,669,44,6],[340,528,722,63,1],[377,531,722,71,1],
+    [430,567,689,49,6],[470,582,701,53,8],[514,577,722,62,13],
+    [555,541,749,71,21],[596,536,709,77,31],[637,581,658,45,33],[643,615,617,0,33]]);
+  loft([[76,617,621,1,0],[109,596,643,25,0],[146,585,658,39,0],[165,581,669,46,0],
+    [189,582,672,46,0],[205,574,683,59,3],[229,579,687,56,9],[260,588,679,54,11],
+    [294,604,667,49,16],[310,631,641,6,18]],face(633,239,48),56);
   for(const s of [-1,1]){
-    for(let i=0;i<6;i++){
-      const endX=264+s*(142+i*4);
-      thread([[262+21*s,181+i*6,-8],[267+s*49,144+i*14,-5],
-        [264+s*88,149+i*13,-4],[264+s*113,156+i*13,-8],[endX,156+i*14,-9]],2.18,patina);
-      bead('metal',copper,...xyz(endX,156+i*14,-9),.014);
-    }
-    bead('metal',bronze,...xyz(266+s*27,202,29),.018,.027,.016);
+    const x=633+s*56;
+    limb([[x,215,24,11],[x,255,24,11],[x,284,41,8],[x,302,44,11],[x+s*12,294,40,4]]);
   }
-  for(let i=0;i<5;i++){
-    thread([[133+i*4,404+i*2,62],[115+i*6,411+i*2,62]],2.11,patina,3);
-    thread([[170+i*2,302,68],[168+i*3,316+(i%3)*3,68]],1.75,patina,3);
+  // The raised left leg crosses towards the viewer's left in the
+  // Thanjavur museum bronze. Reverse only this casting's lateral axis.
+  const foot=new T.Group();
+  foot.scale.x=-.905;foot.position.x=.022;a.group.add(foot);
+  const raised=sculpt(T,foot,mat,mid,base,scale,true,1254);
+  raised.limb([[600,572,57,58],[655,581,85,55],[754,548,109,34],[823,579,121,36],
+    [906,621,131,21],[949,652,136,17],[1001,673,147,15],[1038,678,142,3]],1.09,28);
+  raised.limb([[577,541,64,19],[529,536,61,21],[489,589,52,25],[402,586,21,32],
+    [310,596,7,54],[252,586,4,25],[212,531,3,4]],.48);
+  raised.limb([[673,552,57,23],[698,655,43,15],[676,714,37,14],[695,762,24,3]],.61);
+  raised.finish();
+  // Two rear arms with drum and flame. Two forward gestures.
+  limb([[555,354,-17,29],[484,390,-27,27],[402,433,-36,24],[358,402,-17,23],
+    [312,351,3,17],[311,311,11,16],[331,279,14,6]]);
+  limb([[281,284,19,21],[304,280,18,18],[323,278,19,10],[346,273,21,20],[353,270,20,18]]);
+  limb([[702,351,-21,28],[757,386,-30,29],[838,441,-27,22],[887,391,-4,20],
+    [909,349,3,14],[945,338,9,10],[980,317,12,4]]);
+  loft([[245,945,946,0,16],[280,931,960,18,22],[298,923,972,23,23],
+    [318,939,963,15,20],[325,948,951,2,19]]);
+  limb([[542,359,12,28],[466,398,26,28],[401,431,53,24],[401,414,98,20],
+    [410,389,122,26],[408,365,132,20]],.76,24);
+  limb([[706,355,55,33],[665,384,96,33],[591,411,121,24],[492,440,142,21],
+    [466,461,153,18],[450,491,156,16]],1,24);
+  for(let i=0;i<4;i++){
+    const x=390+i*10,h=[341,326,319,324][i];
+    limb([[x+2,378,147,5],[x,h+5,148,4.7],[x,h,149,1]],.94,10);
+    limb([[439+8*i,489,164,5],[429+9*i,515,166,4.8],[425+11*i,537+10*sin(i*1.28),167,2]],1,10);
   }
-  for(const s of [-1,1])thread([[88,169,1],[88+s*13,169,1]],1.6,bronze,4);
-  for(let i=0;i<3;i++)thread([[441+i*4,249,2],[438+i*5,239,2],[444+i*4,230,2]],2.81,copper,6);
-  thread([[241,215,24],[252,226,42],[269,232,46],[295,216,29]],2.21,bronze);
-  thread([[279,215,35],[254,260,46],[250,304,40]],1.264,bronze);
-  for(const [x,y,z] of [[86,170,0],[443,231,0],[191,525,28]])bead('metal',patina,...xyz(x,y,z),.048,.05,.034);
-  for(const s of [-1,1])lamp(s*.867,0,.39,.88);
-  a.contact(0,0,.54,.39);
-  bronzeCast.finish();a.finish();
+  limb([[426,398,140,9],[437,379,148,6],[435,356,148,3]]);
+  for(const s of [-1,1])for(let j=0;j<6;j++){
+    const px=s===1?691:569,x=k=>px+k*s,y=240+11*j;
+    limb([[px,y,-27,6],[x(49),y+4,-31,5],[x(111),y-32+4*j,-35,5],
+      [x(162),y-42+8*j,-39,5],[x(201-13*(j%2)),y-51+11*j,-41,2]],.94,10);
+  }
+  // Scrolls connect the lower ends of the fire ring to the lotus seat.
+  limb([[354,873,-52,18],[392,900,-51,24],[429,929,-47,22],[421,976,-45,26],[441,1001,-43,31]]);
+  limb([[880,873,-52,18],[839,900,-51,24],[805,929,-47,22],[806,976,-45,26],[789,1001,-43,31]]);
+  finish();
+
+  // Round moulded aureole, leaving air between the flame tips. Each tip
+  // has the curled profile of the top flame, rotated in the plane of the ring.
+  const frame=batch(T,a.group,mat);
+  const vertex=(x,y,z,u,v,l)=>[(x-mid)*scale,(base-y)*scale,z*scale,u/1254,v/1254,l];
+  frame.grid(192,20,(u,v)=>{
+    const t=(u-.5)*5.432,r=434+21*cos(v*tau),x=617+r*sin(t),y=526-r*cos(t);
+    return vertex(x,y,-52+21*sin(tau*v),x,y,.85+.15*sin(tau*v));
+  });
+  const flame=[[7,1,0],[23,8,0],[33,18,-2],[47,31,-1],[57,30,1],[69,13,0],[76,6,0]];
+  for(let i=-14;i<=14;i++){
+    const t=i*.18;
+    frame.grid(18,flame.length-1,(u,v)=>{
+      const [py,r,off]=flame[Math.round(v*(flame.length-1))];
+      const q=off+r*sin(tau*u),h=526-py;
+      return vertex(617+h*sin(t)+q*cos(t),526-h*cos(t)+q*sin(t),
+        -52+.47*r*cos(tau*u),620+q,py,.85+.15*cos(tau*u));
+    });
+  }
+  frame.finish();
+  for(const s of [-1,1])a.lamp(s*.922,0,.337,.956);
+  a.contact(0,0,.68,.446);
+  a.flowers(0,0,.412,1.37,69);
+  a.finish();
 }

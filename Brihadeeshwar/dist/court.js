@@ -1,3 +1,4 @@
+import {atelier} from './devotional.js';
 import {roundedSections} from './sculpture.js';
 import {dancingShiva} from './nataraja.js';
 import {shrineAltar} from './icons.js';
@@ -233,13 +234,20 @@ function sageHall(T,root,kit){
   for(const s of [-1,1]){
     sideWall(b,s*2.623,0,4.812,y,h,.594,9,5);
     pillar(s*2.633,2.308,y,h,.188);
-    slab(s*1.734,y+h/2,-2.214,1.36,h,.5,.71);
     slab(s*2.59,y+.209,0,.814,.418,5.022,.84);
     box(s*1.007,2.1,-2.012,.212,2.654,.245,'#bc954f','metal');
   }
-  box(0,2.133,-2.433,2.391,h,.119,'#291f19');
+  // Close the outside in the same staggered stone courses as the returns.
+  block(0,-2.28,5.25,.42);
+  for(let j=0;j<9;j++){
+    const edge=i=>5.24*((i>0&&i<5?i+(j%2)*.35:i)/5-.5);
+    for(let i=0;i<5;i++){
+      const left=edge(i),right=edge(i+1);
+      slab((left+right)/2,y+h*(j+.5)/9,-2.296,right-left,h/9,.366,.79+.082*Math.sin(i*11+j*23));
+    }
+  }
   box(0,3.349,-2.017,2.239,.227,.258,'#bc954f','metal');
-  block(0,-2.28,5.61,.569);
+  slab(0,y+.13,-2.405,5.36,.26,.199,.87);
   slab(0,4.544,0,5.937,.319,4.989,.72);
   for(let i=-10;i<=10;i++)slab(i*.293,4.146,2.618,.289,.173,.195,.87);
   slab(0,.889,-1.714,2.134,.399,1.202,.56);
@@ -276,6 +284,10 @@ function sageHall(T,root,kit){
       [735,16,29,27,152],[777,2,24,23,171],[809,4,0,0,157]]);
   }
   cut.finish();
+  const puja=atelier(T,g,'Karuvoorar offerings',0,1.19,-1.714,1,b.granite);
+  for(const s of [-1,1])puja.lamp(s*.884,0,.34,.815);
+  puja.flowers(0,0,.525,1.37,29);
+  puja.finish();
   end();
 }
 

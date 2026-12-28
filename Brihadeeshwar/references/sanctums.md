@@ -16,8 +16,10 @@ The images guide a walkable interpretation. The circulation space, lighting, cer
 
 The Amman and Shanmukha textures are generated interpretations guided by the supplied photos. The Chandikesvara and attendant textures are generated studies. Their crowns, limbs, garments and ornaments are fitted to modelled cross sections. The surfaces in shadow and the rear faces are inferred.
 
-The walking limits protect each altar from the front and sides. The main shrine's gallery remains open. The walk begins 27 metres east of the Maratha gate centre.
+The bronze uses a generated texture in dist/textures/ananda-tandava.jpg. Its raised leg and sash are reversed in the 3D model so the raised left foot crosses towards the viewer's left, beneath the lowered hand. The hand gestures and standing leg keep their original orientation. The dressed lingam, surround and brass lamps use a generated texture in dist/textures/puja.jpg. The offerings are modelled in petals and leaves.
+
+The walking limits protect each altar from the front and sides. The main approach stops about seven metres from the lingam centre. The main shrine's gallery remains open. The walk begins 27 metres east of the Maratha gate centre.
 
 ## Image credit
 
-G41rn8, [Thanjavur si0665.jpg](https://commons.wikimedia.org/wiki/File:Thanjavur_si0665.jpg). The resized photograph in dist/textures/nataraja-bronze.jpg and its remapped, colour-adjusted use on the bronze retain the [CC BY-SA 4.0 licence](https://creativecommons.org/licenses/by-sa/4.0/).
+G41rn8, [Thanjavur si0665.jpg](https://commons.wikimedia.org/wiki/File:Thanjavur_si0665.jpg). The resized photograph in dist/textures/nataraja-bronze.jpg is retained as a reference under the [CC BY-SA 4.0 licence](https://creativecommons.org/licenses/by-sa/4.0/).

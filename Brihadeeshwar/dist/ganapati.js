@@ -1,3 +1,4 @@
+import {atelier} from './devotional.js';
 import {porchColumn,shrineGranite} from './shrine-stone.js';
 import {mason} from './mason.js';
 import {batch,stonePhoto,mould,crop} from './temple-stone.js';
@@ -158,6 +159,10 @@ export function buildGanapati(T,root,kit){
 
   crown(carving,profile,put);
   vinayaka(T,g,A.photo,deck);
+  const puja=atelier(T,g,'Vinayaka offerings',0,deck,0,1,mineral);
+  for(const s of sides)puja.lamp(.87*s,.226,2.39,1.22);
+  puja.flowers(0,.228,2.49,1.27,17);
+  puja.finish();
   mushika(T,g,mineral,stone,deck,4.71);
   block(0,4.71,.634,.824);
   ashlar.finish();

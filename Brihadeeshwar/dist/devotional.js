@@ -1,3 +1,4 @@
+import {ritualMetal,vilakku,offerings} from './puja.js';
 // Batched turned metal, stone, silk and flowers. The axes here are local
 // to the shrine, with +Z towards its doorway and zero at the finished floor.
 const {sin,cos,PI,max,min}=Math, tau=2*PI;
@@ -43,44 +44,18 @@ export function atelier(T,parent,name,x,y,z,scale=1,grain){
     });
     return path;
   }
-  function chain(points,r,count,flower=false){
-    const kind=flower?'silk':'metal';
-    const path=wire(kind,flower?0x6b3616:bronze,points,r*.51,count,5);
-    const line=path.getSpacedPoints(count);
-    line.forEach(({x,y,z},j)=>{
-      const col=flower?(j%15<3?red:j%15===3?gold:cream):gold;
-      bead(kind,col,x,y,z,r,r,r,6);
-      if(flower)for(let k=0;k<4;k++){
-        const a=k*PI/2+j*.88;
-        bead(kind,col,x+r*.67*cos(a),y+r*.68*sin(a),z+r*.34,r*.62,r*.6,r*.71,6);
-      }
-    });
-  }
+  let brass;
   function lamp(x,y,z,h){
-    contact(x,z,h*.227,h*.216,y+.003);
-    turn('metal',bronze,x,y,z,[[0,0],[0,.136],[.022,.143],[.04,.132],[.058,.092],
-      [.083,.079],[.124,.041],[.173,.039],[.18,.055],[.22,.054],[.233,.028],
-      [.51,.022],[.535,.045],[.549,.04],[.56,.025],[.653,.024],[.677,.044],
-      [.699,.05],[.713,.043],[.735,.062],[.78,.136],[.798,.152],[.822,.148],
-      [.81,.116],[.798,.029],[.887,.028],[.908,.047],[.935,.042],[1,0]]
-      .map(([a,r])=>[a*h,h*r]),32,(p,a,v,j)=>{
-        if(j>=18&&j<=21){
-          const lip=h*.037*max(0,cos(5*a))**6;
-          p[0]+=lip*sin(a);p[2]+=lip*cos(a);
-        }
-        p[3]=.82+.25*cos(j*4);return p;
-      });
-    for(let j=0;j<5;j++){
-      const a=j*tau/5,b=x+.16*h*sin(a),c=z+.16*h*cos(a);
-      turn('fire',0xffc032,b,y+.81*h,c,[[0,.006],[.019,.014],[.032,.012],[.058,.006],[.083,0]]
-        .map(([dy,r])=>[dy*h,r*h,r*h,h*dy*dy*1.2]),8,(p,a,v)=>[...p.slice(0,3),v<.6?3.6:1.4,v<.6?0xffe49e:0xff8613]);
-    }
+    brass??=ritualMetal(T,group);
+    vilakku(brass,{turn,wire,contact},x,y,z,h);
   }
+  function flowers(...args){offerings(T,group,...args);}
   // Short contact shadows at the feet of each lamp and under the altar.
   function contact(x,z,w,d,y=.003){
     grid('contact',0xffffff,24,4,(u,v)=>[x+sin(tau*u)*v*w,y,z+cos(tau*u)*v*d,1-v*v]);
   }
   function finish(){
+    brass?.finish();
     for(const [kind,{p,c,idx}] of curves){
       const geo=new T.BufferGeometry();
       for(const [id,a] of [['position',p],['color',c]])geo.setAttribute(id,new T.Float32BufferAttribute(a,3));
@@ -127,5 +102,5 @@ export function atelier(T,parent,name,x,y,z,scale=1,grain){
       mesh.receiveShadow=!fire;group.add(mesh);
     }
   }
-  return {group,grid,turn,bead,wire,chain,lamp,contact,finish};
+  return {group,grid,turn,bead,wire,flowers,lamp,contact,finish};
 }
