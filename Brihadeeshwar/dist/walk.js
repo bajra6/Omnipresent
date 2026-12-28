@@ -122,7 +122,7 @@ async function start(){
     }));
   };
   manager.itemEnd('courtyard');
-  const player=new T.Object3D(),keys=new Set(),stick={x:0,y:0};
+  const player=new T.Object3D(),keys=new Set(),heldArrows=new Map();
   let yaw,pitch,last=0,frameTime=0,frameCount=0;
   let pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.65);
   let lens=0,frameGate=false,overhead=false;
@@ -160,7 +160,27 @@ async function start(){
   const followLink=()=>teleport(darshan.get(location.hash) ?? views[stops[location.hash] ?? 0]);
   followLink();
   window.addEventListener('hashchange',followLink);
-  function stopWalking(){keys.clear();stick.x=stick.y=0;el('knob').style.transform='';}
+  const arrows=el('arrows'),lesson=el('lesson');
+  const buttons=[...arrows.querySelectorAll('button')];
+  function markArrows(){
+    for(const button of buttons)button.classList.toggle('active',pressed(button.dataset.step)===1);
+  }
+  // A brief tap can begin and end between two slow WebGL frames.
+  const pendingSteps=new Set();
+  function finishStep(id){
+    if(pendingSteps.delete(id))update(.055);
+    if(typeof id==='string')keys.delete(id);
+    else heldArrows.delete(id);
+    markArrows();
+    checkPractice(false,0);
+    dirty=true;
+  }
+  function stopWalking(){
+    pendingSteps.clear();
+    keys.clear();
+    heldArrows.clear();
+    markArrows();
+  }
   window.addEventListener('blur',stopWalking);document.addEventListener('visibilitychange',()=>{last=0;stopWalking();});
   function plan(){
     const c=el('plan'),ctx=c.getContext('2d');
@@ -202,7 +222,70 @@ async function start(){
     ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.restore();
   }
+  // Practise with the real camera and collision rules. Wait for a release
+  // before changing instructions so a first-time visitor can stop calmly.
+  let distance=0,initialYaw=0,initialPitch=0;
+  const touchControls=matchMedia('(pointer:coarse)');
+  function teach(step){
+    const touch=touchControls.matches;
+    const steps={
+      walk:['Step 1 of 2','Take a few steps',touch
+        ? 'Hold the gold up arrow to walk forward. Lift your finger to stop.'
+        : 'Hold Up (\u2191) or W to walk forward. Release to stop.'],
+      look:['Step 2 of 2','Look around',touch
+        ? 'Swipe left or right across the temple to turn and look around.'
+        : 'Move your mouse or slide one finger on your trackpad to turn. You can also hold J or L.'],
+      done:['Practice complete','You are ready',touch
+        ? 'Hold any arrow to walk. Lift your finger to stop. Tap ? to practise again.'
+        : 'Use the Up, Left, Down and Right arrow keys or W/A/S/D to walk. Release to stop.']
+    };
+    const [label,title,tip]=steps[step];
+    lesson.dataset.step=step;
+    el('lessonStep').textContent=label;
+    el('lessonTitle').textContent=title;
+    el('lessonTip').textContent=tip;
+    el('skipLesson').textContent=step==='done'?'Explore':'Skip';
+    lesson.hidden=false;
+  }
+  touchControls.addEventListener('change',()=>{
+    stopWalking();
+    if(!lesson.hidden)teach(lesson.dataset.step);
+  });
+  function beginPractice(){
+    stopWalking();
+    music.beginPractice();
+    panel.close();
+    distance=0;
+    teach('walk');
+    el('skipLesson').focus({preventScroll:true});
+  }
+  function finishPractice(){
+    lesson.hidden=true;
+    music.enterWalk();
+    stopWalking();
+    canvas.focus();
+  }
+  function checkPractice(walking,travel){
+    if(lesson.hidden)return;
+    if(lesson.dataset.step==='walk'){
+      if(distance<.6 && distance+travel>=.6){
+        el('lessonTitle').textContent='Now let go';
+        el('lessonTip').textContent=touchControls.matches?'Lift your finger to stop walking.':'Release the key to stop walking.';
+      }
+      distance+=travel;
+      if(distance>.05&&!walking&&!heldArrows.size&&!keys.size){
+        initialYaw=yaw;
+        initialPitch=pitch;
+        teach('look');
+      }
+    }else if(lesson.dataset.step==='look'&&Math.hypot(yaw-initialYaw,pitch-initialPitch)>.068){
+      teach('done');
+    }
+  }
+  el('skipLesson').onclick=finishPractice;
+  el('practice').onclick=beginPractice;
   function showPanel(map){
+    lesson.hidden=true;
     document.exitPointerLock?.();
     stopWalking();
     el('directions').hidden=map;
@@ -214,13 +297,11 @@ async function start(){
     panel.scrollTop=0;
     el('directions').scrollTop=0;
   }
-  el('enter').onclick=()=>{
-    panel.close();
-    canvas.focus();
-    music.start();
-  };
+  el('enter').onclick=beginPractice;
   panel.addEventListener('close',()=>{
     panel.classList.remove('welcome');
+    if(lesson.hidden)music.enterWalk();
+    el('practice').hidden=false;
     el('references').open=false;
   });
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
@@ -239,7 +320,8 @@ async function start(){
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.code==='KeyB' && ready && !panel.open){
+    if(e.code==='Escape'&&!lesson.hidden){finishPractice();return;}
+    if(e.code==='KeyB' && ready && !panel.open && lesson.hidden){
       if(!e.repeat)music.toggle();
       return;
     }
@@ -255,10 +337,14 @@ async function start(){
     if(panel.open||!valid.has(e.code))return;
     if(ready&&!e.repeat)music.start();
     e.preventDefault();
+    if(ready&&!e.repeat&&!e.code.startsWith('Shift'))pendingSteps.add(e.code);
     keys.add(e.code);
+    if(!e.repeat)markArrows();
     el('hint').style.opacity=0;
   });
-  window.addEventListener('keyup',e=>keys.delete(e.code));
+  window.addEventListener('keyup',e=>{
+    if(keys.has(e.code))finishStep(e.code);
+  });
   let look=null;
   function turn(dx,dy){
     dirty=true;
@@ -270,6 +356,7 @@ async function start(){
     if(e.button!==0)return;
     canvas.focus();
     if(e.pointerType==='mouse'){
+      if(!lesson.hidden)return;
       try { canvas.requestPointerLock?.()?.catch(()=>{}); } catch {}
     } else {
       look={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -281,42 +368,70 @@ async function start(){
   });
   canvas.onpointermove=e=>{
     if(panel.open||document.pointerLockElement===canvas)return;
+    if(!lesson.hidden&&lesson.dataset.step==='walk')return;
     if(e.pointerType==='mouse'){
       // Immediate mouse-look also works when pointer lock is unavailable.
       turn(e.movementX,e.movementY);
-    } else if(look?.id===e.pointerId){
+    } else if(look&&look.id===e.pointerId){
       turn(e.clientX-look.x,e.clientY-look.y);look.x=e.clientX;look.y=e.clientY;
     }
   };
   canvas.onlostpointercapture=()=>{look=null;};
   document.addEventListener('pointerlockchange',()=>{
     stopWalking();
-    el('hint').textContent=document.pointerLockElement===canvas?'WASD to walk \u00b7 Shift to run \u00b7 M for map':'Move mouse to look \u00b7 M for map';
+    el('hint').textContent=document.pointerLockElement===canvas?'Arrow keys to walk \u00b7 Shift to run \u00b7 M for map':'Move mouse to look \u00b7 M for map';
     el('hint').style.opacity=1;
   });
-  const pad=el('pad');let touch=null;
-  pad.addEventListener('pointerup',music.start);
-  function movePad(e){const rect=pad.getBoundingClientRect(),r=rect.width*.35;
-    const x=(e.clientX-rect.left-rect.width*.5)/r,y=(e.clientY-rect.top-rect.height*.5)/r,l=Math.max(1,Math.hypot(x,y));
-    stick.x=x/l;stick.y=-y/l;el('knob').style.transform='translate('+stick.x*r+'px,'+-stick.y*r+'px)';}
-  pad.onpointerdown=e=>{if(touch!==null)return;touch=e.pointerId;pad.setPointerCapture(touch);movePad(e);};
-  pad.onpointermove=e=>{if(touch===e.pointerId)movePad(e);};pad.onlostpointercapture=()=>{touch=null;stick.x=stick.y=0;el('knob').style.transform='';};
+  // Track each finger separately so releasing one direction leaves the
+  // other held direction and any physical keyboard input intact.
+  arrows.oncontextmenu=e=>e.preventDefault();
+  for(const button of buttons){
+    button.onpointerdown=e=>{
+      if(e.button!==0||panel.open)return;
+      button.setPointerCapture(e.pointerId);
+      heldArrows.set(e.pointerId,button.dataset.step);
+      pendingSteps.add(e.pointerId);
+      markArrows();
+      el('hint').style.opacity=0;
+      music.start();
+    };
+    button.onpointerup=e=>finishStep(e.pointerId);
+    button.onpointercancel=button.onlostpointercapture=e=>{
+      if(!heldArrows.has(e.pointerId))return;
+      pendingSteps.delete(e.pointerId);
+      finishStep(e.pointerId);
+    };
+    // Keyboard and assistive technology can activate a button without a pointer.
+    button.onclick=e=>{
+      if(e.detail===0){
+        const tap=Symbol('step');
+        heldArrows.set(tap,button.dataset.step);
+        markArrows();
+        setTimeout(()=>finishStep(tap),210);
+      }
+    };
+  }
   function occupied(x,z,padding){return obstacles.some(o=>x>o.minX-padding&&x<o.maxX+padding&&z>o.minZ-padding&&z<o.maxZ+padding);}
   function allowed(x,z){
     return Math.abs(ground(x,z)-ground(player.position.x,player.position.z))<.3&&withinWorld(x,z)&&!occupied(x,z,.29);
   }
-  const pressed=(...codes)=>Number(codes.some(c=>keys.has(c)));
+  function pressed(...codes){
+    for(const code of heldArrows.values())if(codes.includes(code))return 1;
+    return Number(codes.some(c=>keys.has(c)));
+  }
   function update(dt){
+    if(dt>0)pendingSteps.clear();
     const p=player.position;
     yaw+=(pressed('KeyL')-pressed('KeyJ'))*1.4*dt;
     pitch=T.MathUtils.clamp(pitch+(pressed('KeyI')-pressed('KeyK'))*dt,-1.35,1.45);
-    const side=stick.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),forward=stick.y+pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
+    const side=pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),forward=pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
     const len=Math.max(1,Math.hypot(side,forward)),sn=Math.sin(yaw),cs=Math.cos(yaw);
     const vx=(sn*forward+cs*side)/len,vz=(-cs*forward+sn*side)/len,oldX=p.x,oldZ=p.z;
     const stride=dt*(pressed('ShiftLeft','ShiftRight')?7.4:3.7);
     if(allowed(p.x+vx*stride,p.z))p.x+=vx*stride;
     if(allowed(p.x,p.z+vz*stride))p.z+=vz*stride;
     const walking=p.x!==oldX||p.z!==oldZ;
+    checkPractice(walking,Math.hypot(p.x-oldX,p.z-oldZ));
     if(walking){
       if(overhead){
         overhead=false;
@@ -337,7 +452,7 @@ async function start(){
   }
   function frame(now){
     const real=last?(now-last)/1000:0,dt=Math.min(real,.055);last=now;
-    const moving = !panel.open && (keys.size > Number(keys.has('ShiftLeft'))+Number(keys.has('ShiftRight')) || stick.x !== 0 || stick.y !== 0);
+    const moving = !panel.open && (keys.size > Number(keys.has('ShiftLeft'))+Number(keys.has('ShiftRight')) || heldArrows.size > 0);
     if (ready && !document.hidden) {
       if(moving||dirty)update(panel.open ? 0 : dt);
       const birdsChanged=!panel.open && fly(now,camera,yaw);

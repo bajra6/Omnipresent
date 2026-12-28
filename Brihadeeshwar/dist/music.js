@@ -4,7 +4,7 @@ export function setupMusic(button){
   const channel=window.BroadcastChannel && new BroadcastChannel('temple-walk-music');
   let context,source,loading;
   // Each visit starts with music selected. Wait for a gesture to unlock audio.
-  let enabled=true;
+  let enabled=true,practicing=false;
 
   function showState(label,playing=false){
     button.textContent=label;
@@ -32,7 +32,8 @@ export function setupMusic(button){
   }
 
   async function play(){
-    if(enabled && context)return;
+    if(practicing)return;
+    if(enabled && context?.state==='running')return;
     enabled=true;
     button.title='Toggle music (B)';
     showState('Loading music',true);
@@ -47,7 +48,7 @@ export function setupMusic(button){
         throw error;
       });
       await Promise.all([resumed,loading]);
-      if(enabled)showState('Music on',true);
+      if(enabled&&!practicing)showState('Music on',true);
     } catch(error){
       console.warn('Music unavailable',error);
       pause();
@@ -55,12 +56,22 @@ export function setupMusic(button){
     }
   }
   function toggle(){
+    if(practicing)return;
     if(enabled)pause();
     else play();
   }
   button.onclick=toggle;
   return {
     toggle,
-    start(){if(enabled && !context)play();}
+    beginPractice(){
+      practicing=true;
+      if(context)context.suspend().catch(console.warn);
+    },
+    enterWalk(){
+      if(!practicing)return;
+      practicing=false;
+      if(enabled)play();
+    },
+    start(){if(enabled && !practicing && !context)play();}
   };
 }

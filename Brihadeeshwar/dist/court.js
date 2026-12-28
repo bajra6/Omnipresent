@@ -13,6 +13,7 @@ const nataraja={name:'Nataraja mandapa',x:25,z:40,south:true,deck:.812,width:6.7
   back:-5.18,front:5.18,run:1.84,stair:2.21};
 const subramanya={name:'Subramanya shrine',x:27,z:-76,south:false,deck:2.16,width:8.26,
   back:-4.16,front:19.21,rails:true,run:4.49,stair:2.52};
+const sideFlight={z:15.418,width:1.644,run:4.03};
 const karuvoorar={name:'Karuvoorar shrine',x:9.32,z:-79,deck:.694,width:5.96,
   back:-2.516,front:2.524,run:1.585,stair:2.114};
 const chandikesvara={name:'Chandikesvara shrine',x:18.2,z:-49.7,south:true,deck:1.411,width:4.52,
@@ -21,7 +22,10 @@ const sites=[chandikesvara,karuvoorar,ganesha,subramanya,nataraja,amman];
 
 export function courtyardHeight(x,z,base){
   for(const site of sites)base=siteHeight(site,x,z,base);
-  if(x>=18.84 && x<22.87 && Math.abs(z+60.582)<.822)return 2.16*(x-18.84)/4.03;
+  const landing=subramanya.x-subramanya.width/2;
+  const foot=landing-sideFlight.run;
+  if(x>=foot&&x<landing&&Math.abs(z-subramanya.z-sideFlight.z)<sideFlight.width/2)
+    return subramanya.deck*(x-foot)/sideFlight.run;
   if(z>=-54.588 && z< -51.96 && Math.abs(x-14.848)<.717)return 1.411*(z+54.588)/2.628;
   return base;
 }
@@ -144,13 +148,26 @@ function danceHall(T,root,kit){
 function murugan(T,root,kit){
   const b=courtBuilding(T,root,kit,subramanya);
   shrineAltar(T,b,subramanya,'Shanmukha');
-  const {photo,elevation,slab,chamber,porch,pillar,bay,profile,stairs,peak,end}=b;
+  const {photo,elevation,slab,chamber,porch,pillar,bay,profile,stairs,peak,end,block,sculpture}=b;
   const side=photo('muruga',960,720),pi=Math.PI;
   chamber(-3.721,13.967,7.42,3.716,2.669);
   porch(14.06,19.129,8.079,3.626,[1.868,3.673],[14.515,16.329,18.719]);
-  stairs(-4.13,15.418,-pi/2,1.644,4.03,0,2.16,true);
-  // The lateral flight starts at the southern edge of the raised floor.
-  const floor=subramanya.deck;
+  const {deck:floor,back,front,width,stair}=subramanya;
+  // The projecting plinth extends beyond the chamber walls. The visitor
+  // can reach the raised porch through the two stair openings only.
+  const edge=width/2;
+  const sideStart=sideFlight.z-sideFlight.width/2,sideEnd=sideFlight.z+sideFlight.width/2;
+  stairs(-edge,sideFlight.z,-pi/2,sideFlight.width,sideFlight.run,0,floor,true);
+  block(0,back,width,.36);
+  for(const s of [-1,1]){
+    const x=s*edge;
+    const rail=(a,b)=>block(x,(a+b)/2,.32,b-a);
+    if(s<0){
+      rail(back,sideStart);
+      rail(sideEnd,front);
+    }else rail(back,front);
+    block(s*(edge+stair/2)/2,front,edge-stair/2,.21);
+  }
   for(const s of [-1,1]){
     const a=s*pi/2;
     for(const [y,w,h,l] of [[.839,.17,.103,.74],[1.467,.245,.173,.82],[1.739,.222,.063,.91],
@@ -177,37 +194,74 @@ function murugan(T,root,kit){
     for(let i=0;i<6;i++){
       const z=4.58+i*1.737;
       const x=s*(3.252+(i%2)*.099);
-      slab(x,7.095,z,.743,1.42,1.721);
+      slab(x,7.095,z,.743,1.42,1.757);
       const left=403+48*i;
       side([left,375,left+48,448],x+s*.381,6.543,z,a,1.722,1.804,0,
         (u,v)=>.072+.161*Math.sin(pi*v)*Math.cos(3*pi*u)**6,16);
       for(const k of [-1,1])pillar(x+s*.409,z+k*.695,6.525,1.245,.078);
       slab(x,7.826,z,1.123,.137,1.795);
+      // Dressed returns between the slightly staggered sculpted faces.
+      if(i<5)slab(s*3.595,7.163,z+.8685,.204,1.303,.135,.83);
       profile(x,z,[[7.883,.534,.722,.81],[7.953,.514,.721,.98],[8.108,.462,.681,1],
         [8.253,.346,.534,.98],[8.301,.132,.209,.89],[8.424,.072,.086,1],[8.476,0,0,.92]],0,.64,4);
     }
     for(const x of [s*1.219,s*2.89])pillar(x,-3.798,2.285,3.473,.153);
     bay(1.975*s,-3.797,pi,2.396,2.913,1.18);
   }
-  slab(0,7.016,8.779,6.459,1.287,10.458);
-  // The west elevation has a single deep niche with smaller reliefs
-  // on the jambs. Register each fragment on its own projecting stone.
-  const west=photo('subramanya-rear',500,750);
-  bay(0,-3.841,pi,2.435,2.947,1.549);
-  west([242,435,278,496],0,2.452,-3.921,pi,.622,1.793,0,
-    (u,v)=>Math.sin(pi*u)*Math.sin(pi*v)*(.193+.073*Math.sin(v*3*pi)**2),28);
+  // Bed the tower and the hall parapet into continuous granite. The
+  // carved elevation has four open faces and the projecting bays step in.
+  slab(0,6.633,0,7.978,.155,7.992,.81);
+  slab(0,7.461,0,7.86,1.676,7.86,.75);
+  slab(0,7.326,8.759,7.166,1.896,10.566,.82);
+  slab(0,7.841,8.767,7.394,.139,10.576,.91);
+  // The carved faces extend beyond the caps. A continuous roll closes
+  // their upper edges against the roof, including the tower junction.
+  profile(0,8.746,[[8.217,3.642,5.243,.61],[8.259,3.729,5.287,.79],
+    [8.302,3.817,5.32,.95],[8.348,3.815,5.319,1],[8.37,3.754,5.289,.76],
+    [8.4,3.731,5.274,.95],[8.433,3.64,5.24,.88]]);
   for(const s of [-1,1]){
-    const l=s<0?291:198;
-    west([l,422,l+24,503],s*.878,2.467,-3.818,pi,.37,1.969,.093,null,16);
-    for(const x of [1.49,2.544,3.247])pillar(x*s,-3.82,2.284,3.438,.121);
-    for(let i=0;i<4;i++){
-      const x=s*(.511+.986*i);
-      const left=35+54*(s<0?4+i:3-i);
-      west([left,506,left+54,531],x,2.027,-4.18,pi,.984,.295,.081,null,10);
-      west([left,585,left+54,607],x,.868,-4.179,pi,.984,.258,.056,null,10);
+    slab(s*3.62,7.186,3.962,.593,1.427,.442,.85);
+    slab(s*3.62,7.928,3.962,.652,.106,.502);
+    slab(s*3.624,8.134,3.911,.451,.424,.495,.81);
+  }
+  // The west photograph shows a single standing figure between two
+  // smaller jamb carvings. Wrap the carving around a tapered stone core.
+  const survey='subramanya-rear';
+  photo(survey,500,750);
+  const crop=(l,t,r,bottom)=>[l/500,t/750,r/500,bottom/750];
+  bay(0,-3.841,pi,2.435,2.947,1.549);
+  profile(0,-3.992,[[2.449,.501,.221,.71],[2.522,.493,.216,.93],
+    [2.575,.443,.173,1],[2.672,.418,.154,.83],[2.711,.444,.182,.99]]);
+  sculpture(survey,crop(242,435,278,496),0,2.688,-3.976,pi,.811,1.94,.228,[
+    [0,.12,.87,.68],[.07,.17,.87,.79],[.21,.25,.81,.63],[.37,.15,.89,.81],
+    [.49,.22,.84,.72],[.61,.06,.97,1],[.71,.025,.94,.87],[.75,.27,.76,.59],
+    [.82,.32,.69,.69],[.9,.39,.62,.46],[1,.49,.54,.06]
+  ],null,32);
+
+  // Continuous stone courses follow the plinth all the way around the
+  // projecting feet. The thin photographic bands used to cut through them.
+  profile(0,-4.089,[[.67,4.112,.121,.74],[.73,4.136,.158,.93],
+    [.781,4.135,.161,1],[.827,4.109,.125,.73],[.897,4.096,.117,.84],
+    [.94,4.123,.153,1],[.998,4.113,.144,.93],[1.035,4.079,.103,.79]]);
+  profile(0,-4.09,[[1.894,4.064,.112,.67],[1.931,4.099,.154,.82],
+    [1.981,4.142,.191,.98],[2.023,4.14,.191,1],[2.041,4.09,.142,.69],
+    [2.096,4.098,.146,.88],[2.134,4.152,.195,1],[2.181,4.146,.193,.89]]);
+  for(const s of [-1,1]){
+    const x=s*.957;
+    slab(x,3.457,-3.804,.399,2.15,.213,.85);
+    const l=s<0?291:205;
+    sculpture(survey,crop(l,452,l+18,498),x,2.53,-3.926,pi,.312,1.486,.098,[
+      [0,.24,.76,.52],[.15,.19,.78,.74],[.36,.29,.76,.6],[.55,.06,.94,.9],
+      [.74,.13,.89,.85],[.8,.28,.72,.6],[.91,.31,.69,.55],[1,.48,.52,.08]
+    ],null,16);
+    for(const p of [1.49,2.544,3.247])pillar(p*s,-3.82,2.284,3.438,.121);
+    for(let i=0;i<7;i++){
+      const centre=s*(.301+.548*i);
+      slab(centre,2.07,-4.231,.403,.134,.073,.82);
+      blossom(b.stone,centre,2.071,-4.266,pi,.061,8);
     }
-    for(const x of [.639,1.68,2.79,3.692]){
-      profile(s*x,-4.048,[[.358,.233,.127,.78],[.71,.231,.133,.83],
+    for(const offset of [.639,1.68,2.79,3.692]){
+      profile(s*offset,-4.048,[[.358,.233,.127,.78],[.71,.231,.133,.83],
         [.789,.297,.197,.91],[.838,.31,.202,.87],[1.13,.287,.182,.8],
         [1.263,.242,.153,1],[1.359,.232,.128,.73],[1.565,.157,.107,.92],
         [1.708,.196,.156,1],[1.812,.211,.184,.74],[2.035,.267,.172,.81]]);

@@ -101,6 +101,89 @@ function columnStone(T,geometries,materials){
   pillar.computeVertexNormals();
 }
 
+// A single east-facing stone, read from the gallery looking west towards
+// the vimana. The mask describes the depth of the cut in the shaft itself.
+function kalvettu(T,granite,x,z){
+  const face=document.createElement('canvas');
+  face.width=512;
+  face.height=768;
+  const ctx=face.getContext('2d');
+  ctx.fillStyle='black';
+  ctx.fillRect(0,0,face.width,face.height);
+  ctx.translate(256,0);
+  ctx.textAlign='center';
+  ctx.font='52px "Times New Roman", serif';
+  ctx.letterSpacing='2px';
+  ctx.lineJoin='round';
+  const lines=['It is my','hearts desire','to build','something',
+    'as grand and','serve the','people','around me'].map(line=>line.toUpperCase());
+  // Taper the sides of each letter towards the bottom of the groove.
+  for(const [width,tone] of [[7,'#383838'],[4,'#888'],[2,'#ddd']]){
+    ctx.lineWidth=width;
+    ctx.strokeStyle=tone;
+    lines.forEach((line,i)=>ctx.strokeText(line,0,174+i*71,452));
+  }
+  ctx.fillStyle='white';
+  lines.forEach((line,i)=>ctx.fillText(line,0,174+i*71,452));
+
+  // Lotus and short, pointed rules, cut with the same tool as the lettering.
+  ctx.strokeStyle='#ddd';
+  ctx.lineWidth=5;
+  for(let i=-2;i<=2;i++){
+    ctx.save();
+    ctx.translate(0,96);
+    ctx.rotate(i*.55);
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(-28,-32,0,-66);
+    ctx.quadraticCurveTo(28,-32,0,0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  for(const y of [89,735])for(const sign of [-1,1]){
+    const x=sign*(y===89?78:18);
+    ctx.beginPath();
+    ctx.moveTo(x,y-3);
+    ctx.lineTo(sign*206,y);
+    ctx.lineTo(x,y+3);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(0,724);ctx.lineTo(10,735);ctx.lineTo(0,746);ctx.lineTo(-10,735);ctx.fill();
+
+  const depth=new T.CanvasTexture(face);
+  depth.anisotropy=4;
+  const material=shrineGranite(T,granite);
+  material.vertexColors=true;
+  const graniteShader=material.onBeforeCompile;
+  material.onBeforeCompile=shader=>{
+    graniteShader(shader);
+    shader.uniforms.carvingDepth={value:depth};
+    shader.uniforms.postCentre={value:new T.Vector2(x,z)};
+    shader.fragmentShader='uniform sampler2D carvingDepth; uniform vec2 postCentre;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 carvingUV=(cutPosition.xy-vec2(postCentre.x,2.18))/vec2(.38,.57)+.5;
+        // The opposite face has the same XY projection.
+        float front=step(.2,cutPosition.z-postCentre.y);
+        float cut=front*texture2D(carvingDepth,carvingUV).r;
+        float upper=texture2D(carvingDepth,carvingUV+vec2(0.,.0035)).r;
+        float lower=texture2D(carvingDepth,carvingUV-vec2(0.,.0035)).r;
+        float rim=front*(upper-lower);
+        float value=mix(1.,.245,cut)+rim*1.04;
+        diffuseColor.rgb*=max(.08,value);
+        stoneValue*=max(.12,value);
+      `).replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        // Millimetre-scale recess, with self-shadow and a worn lower lip.
+        vec2 slope=vec2(dFdx(cut),dFdy(cut));
+        normal=perturbNormalArb(-vViewPosition,normal,-.0024*slope,faceDirection);
+      `);
+  };
+  material.customProgramCacheKey=()=>'cloister-kalvettu';
+  return material;
+}
+
 export function buildCloister(T,root,{put,block,geometries,materials}){
   const W=halfWidth,stone='#e5ddd0',pale='#fbf4ec',deep='#ae9b89';
   const profile=[[.34,0],[.35,.065],[.31,.105],[.27,.12],[.27,.19],[.35,.226],[.358,.28],
@@ -152,7 +235,10 @@ export function buildCloister(T,root,{put,block,geometries,materials}){
         const [px,pz]=at(u,r);
         const rotation=angle+Math.floor(variation()*4)*Math.PI/2;
         const shade=stoneTones[Math.floor(variation()*stoneTones.length)];
-        put('cloisterPost',px,0,pz,1,1,1,shade,'shaftStone',rotation);
+        // South end of the east gallery, where the two courtyard rows meet.
+        const marked=gate&&x<0&&i===count-4&&r===4.03;
+        if(marked)materials.kalvettu=kalvettu(T,materials.granite.map,px,pz);
+        put('cloisterPost',px,0,pz,1,1,1,shade,marked?'kalvettu':'shaftStone',rotation);
       }
       part(u,3.591,2.389,.399,.221,4.412,stone);
       // Stone courses on the interior return, with irregular joints.

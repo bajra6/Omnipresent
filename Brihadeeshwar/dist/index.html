@@ -13,7 +13,7 @@
 </head>
 <body>
   <main id="walk">
-    <canvas id="world" tabindex="0" aria-label="First-person temple walk. Use W A S D to walk and move the mouse to look. Click for continuous mouse-look, Escape for menus."></canvas>
+    <canvas id="world" tabindex="0" aria-label="First-person temple walk. Use the arrow keys or W, A, S, D to walk and move the mouse to look. Click for continuous mouse-look, Escape for menus."></canvas>
     <div class="shade"></div>
     <header>
       <div class="identity"><span class="monogram" aria-hidden="true">◈</span><div><span class="place">Thanjavur · Tamil Nadu</span><h1>Brihadeeshwar</h1></div></div>
@@ -27,8 +27,21 @@
         <button id="help" aria-label="Walking controls and credits" aria-haspopup="dialog">?</button>
       </div>
     </footer>
-    <div id="hint">WASD to walk, Shift to run <span>·</span> M for map</div>
-    <div id="pad" aria-label="Drag to walk"><div id="knob"></div></div>
+    <div id="hint">Arrow keys to walk, Shift to run <span>·</span> M for map</div>
+    <div id="arrows" role="group" aria-label="Walking controls">
+      <button data-step="ArrowUp" aria-label="Walk forward" aria-keyshortcuts="ArrowUp">&#8593;</button>
+      <button data-step="ArrowLeft" aria-label="Step left" aria-keyshortcuts="ArrowLeft">&#8592;</button>
+      <button data-step="ArrowDown" aria-label="Walk backward" aria-keyshortcuts="ArrowDown">&#8595;</button>
+      <button data-step="ArrowRight" aria-label="Step right" aria-keyshortcuts="ArrowRight">&#8594;</button>
+    </div>
+    <aside id="lesson" hidden aria-label="Walking practice">
+      <div aria-live="polite" aria-atomic="true">
+        <span id="lessonStep"></span>
+        <h2 id="lessonTitle"></h2>
+        <p id="lessonTip"></p>
+      </div>
+      <button id="skipLesson">Skip</button>
+    </aside>
 
     <dialog id="panel" class="welcome" aria-labelledby="verse">
       <div class="panel-head"><span class="place">Temple walk</span><button id="close" aria-label="Close">×</button></div>
@@ -40,12 +53,21 @@
         </div>
         <h3>Walking through Brihadeeshwar</h3>
         <dl class="controls">
-          <dt>Walk</dt><dd>Use WASD or the arrow keys. Hold Shift to run.</dd>
+          <dt>Walk</dt><dd>Use the Up, Left, Down and Right arrow keys or W/A/S/D to walk. Release to stop.
+            <ul class="keyGuide">
+              <li><b>Up &#8593; / W</b> Forward</li>
+              <li><b>Down &#8595; / S</b> Backward</li>
+              <li><b>Left &#8592; / A</b> Left</li>
+              <li><b>Right &#8594; / D</b> Right</li>
+            </ul>
+          </dd>
           <dt>Look</dt><dd>Move the mouse or use I, J, K, L. Click for continuous mouse-look. Esc releases the cursor.</dd>
-          <dt>Touch</dt><dd>Drag the lower-left pad to walk. Swipe to look around.</dd>
+          <dt>Touch</dt><dd>Hold an on-screen arrow to walk. Lift your finger to stop. Swipe the scene to look around.</dd>
           <dt>Map</dt><dd>Press M or tap Map. Pick Vimana crown for a close-up. Walk to zoom out.</dd>
-          <dt>Music</dt><dd>Press B or tap the music button to pause or resume.</dd>
+          <dt>Music</dt><dd>Music starts after practice. Press B or tap Music to pause or resume.</dd>
         </dl>
+        <button id="practice" hidden>Practice walking</button>
+        <a class="temple-guide" href="https://artsandculture.google.com/story/brihadeesvara-temple-thanjavur/HgWhnVO44mWnIw" target="_blank" rel="noopener noreferrer">Temple history and photos on Google Arts &amp; Culture <span aria-hidden="true">&#8599;</span></a>
         <p class="note">I tried to capture the grandeur of Thanjavur’s Big Temple as best I could. I took a few creative liberties, so some details may differ. This is my small attempt to let anyone, anywhere, experience the beauty of this temple in a browser.</p>
         <p class="credit">Built with the help of 6.3 Astra.</p>
         <details id="references">
@@ -61,7 +83,6 @@
           <h3>Stone and paving</h3>
           <p>Poly Haven textures (CC0) · <a href="https://polyhaven.com/a/granite">Granite</a> · <a href="https://polyhaven.com/a/stone_floor">Stone floor</a> · <a href="https://polyhaven.com/a/rock_boulder_dry">Dry boulder</a> · <a href="https://polyhaven.com/a/red_sandstone_pavement">Red sandstone pavement</a></p>
           <p>Rendered with <a href="./vendor/THREE-LICENSE.txt">Three.js</a>.</p>
-        <a href="https://artsandculture.google.com/story/HgWhnVO44mWnIw" target="_blank" rel="noopener noreferrer">See photographs of the temple ↗</a>
         <h3>Photographic sources</h3>
         <p>Compound foliage and bark adapted from <a href="https://polyhaven.com/a/tree_small_02">Tree Small 02 by Poly Haven</a> (CC0). The gateway connections, wall sections and planting are estimated from the aerial view.</p>
         <p>Hall stonework and vimana niche textures adapted from <a href="https://commons.wikimedia.org/wiki/File%3A1-Brihadeeswara_Temple-_temple_side_wall_elevation_-Thanjavur-Tamilnadu_03.jpg">Nicholas.iyadurai</a> and <a href="https://commons.wikimedia.org/wiki/File%3ATanjore_temple_front.jpg">Asheer150</a>. Cropped, colour-adjusted and mapped onto reliefs under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
