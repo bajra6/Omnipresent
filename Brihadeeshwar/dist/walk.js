@@ -1,7 +1,7 @@
 import {setupMusic} from './music.js';
 import {outerOutline,innerOutline,gates,maratha,outer,withinWorld,locationName} from './precincts.js';
 import {courtyardHeight} from './court.js';
-import {templeHeight} from './halls.js';
+import {templeHeight,openTempleEdge} from './halls.js';
 import {cloisterHeight} from './cloister.js';
 import {pavilionHeight} from './nandi.js';
 import * as T from './vendor/three.module.min.js';
@@ -379,6 +379,8 @@ async function start(){
   }
   function finishPractice(){
     leaveLesson();
+    lookTravel=0;
+    showLookHint();
     music.enterWalk();
     canvas.focus();
   }
@@ -508,23 +510,21 @@ async function start(){
     if(ready&&!e.repeat&&!e.code.startsWith('Shift'))pendingSteps.add(e.code);
     keys.add(e.code);
     if(!e.repeat)markArrows();
-    if(locked())hint.style.opacity=0;
-    else if(e.code.startsWith('Arrow')||['KeyW','KeyA','KeyS','KeyD'].includes(e.code))showLookHint();
+    if(e.code.startsWith('Arrow')||['KeyW','KeyA','KeyS','KeyD'].includes(e.code))showLookHint();
   });
   window.addEventListener('keyup',e=>{
     if(keys.has(e.code))finishStep(e.code);
   });
   const hint=el('hint');
-  let hintTimer;
+  let lookTravel=0;
+  const lookThreshold=.06; // About three degrees, enough to ignore small finger movements.
   function showLookHint(){
-    if(!lesson.hidden||panel.open||locked()||look)return;
+    if(!lesson.hidden||panel.open||lookTravel>=lookThreshold)return;
     const touch=touchControls.matches;
     hint.classList.toggle('swipe',touch);
-    const message=touch?'Swipe on the temple view to look around':dragMode?'Click and drag to look around':'Click anywhere on the temple view to look around';
+    const message=locked()?'Move your mouse or use your trackpad to look around. Esc releases the pointer.':touch?'Swipe on the temple view to look around':dragMode?'Click and drag to look around':'Click anywhere on the temple view to look around';
     if(hint.textContent!==message)hint.textContent=message;
     hint.style.opacity=1;
-    clearTimeout(hintTimer);
-    hintTimer=setTimeout(()=>{hint.style.opacity=0;},3500);
   }
   let look=null;
   function turn(dx,dy){
@@ -536,8 +536,13 @@ async function start(){
   }
   function rotateView(horizontal,vertical){
     if(lesson.hidden){
+      const oldPitch=pitch;
       yaw+=horizontal;
       pitch=T.MathUtils.clamp(pitch+vertical,-1.35,1.45);
+      if(lookTravel<lookThreshold){
+        lookTravel+=Math.hypot(horizontal,pitch-oldPitch);
+        if(lookTravel>=lookThreshold)hint.style.opacity=0;
+      }
     }else if(lesson.dataset.step==='aim'){
       pitch=Math.min(goalPitch,Math.max(views[0].pitch,pitch+vertical));
     }else if(lesson.dataset.step==='turn'||lesson.dataset.step==='return'){
@@ -550,14 +555,11 @@ async function start(){
   function useDrag(){
     dragMode=true;
     if(!lesson.hidden&&lesson.dataset.step==='capture')teach(resumeStep);
-    hint.style.opacity=1;
-    hint.textContent='Drag to look around \u00b7 M for map';
+    showLookHint();
   }
   document.addEventListener('pointerlockerror',useDrag);
   canvas.onpointerdown=e=>{
     if(e.button!==0||panel.open)return;
-    clearTimeout(hintTimer);
-    hint.style.opacity=0;
     canvas.focus();
     if(e.pointerType==='mouse'&&!dragMode){
       if(locked()||(!lesson.hidden&&lesson.dataset.step!=='capture'))return;
@@ -596,9 +598,8 @@ async function start(){
       else if(!locked()&&step==='release')teach('map');
       else if(!locked()&&!touchControls.matches&&lookSteps.includes(step))promptCapture(step);
     }
-    clearTimeout(hintTimer);
-    hint.textContent=locked()?'Esc for pointer \u00b7 Shift to run \u00b7 M for map':'Click the temple to look around \u00b7 M for map';
-    el('hint').style.opacity=1;
+    lookTravel=0;
+    showLookHint();
   });
   // Track each finger separately so releasing one direction leaves the
   // other held direction and any physical keyboard input intact.
@@ -632,10 +633,10 @@ async function start(){
   const solid=obstacles.filter(o=>!o.walkable);
   function occupied(x,z,padding){return solid.some(o=>x>o.minX-padding&&x<o.maxX+padding&&z>o.minZ-padding&&z<o.maxZ+padding);}
   function allowed(x,z){
-    // Height alone blocks travel only at the main temple. Courtyard shrines
-    // use their actual walls, pillars and altar boundaries.
+    if(!withinWorld(x,z)||occupied(x,z,.29))return false;
     const p=player.position;
-    return withinWorld(x,z)&&!occupied(x,z,.29)&&Math.abs(templeHeight(x,z)-templeHeight(p.x,p.z))<.3;
+    return openTempleEdge(x,z)||openTempleEdge(p.x,p.z)||
+      Math.abs(templeHeight(x,z)-templeHeight(p.x,p.z))<.3;
   }
   function pressed(...codes){
     for(const code of heldArrows.values())if(codes.includes(code))return 1;

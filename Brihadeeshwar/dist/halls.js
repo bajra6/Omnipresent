@@ -20,9 +20,56 @@ export function templeHeight(x,z){
      (z>=-68&&z<=-44&&a<=11.6))return floor;
   for(const [cx,cz,nx,nz,w,len,base] of stairs){
     const d=(x-cx)*nx+(z-cz)*nz,side=(x-cx)*nz-(z-cz)*nx;
-    if(d>=0&&d<=len&&Math.abs(side)<w/2+.05)return floor-(floor-base)*d/len;
+    if(d>=0&&d<=len&&Math.abs(side)<w/2+.44)return floor-(floor-base)*d/len;
   }
   return terraceHeight(x,z);
+}
+
+// Only the open porch and exterior stair flights allow a large height change.
+// The carved piers, walls and sanctum still use solid collision boxes.
+export function openTempleEdge(x,z){
+  if(z>=-12.95)return true;
+  return stairs.some(([cx,cz,nx,nz,w,len])=>{
+    const d=(x-cx)*nx+(z-cz)*nz;
+    return d>=0&&d<=len&&Math.abs((x-cx)*nz-(z-cz)*nx)<=w/2+.44;
+  });
+}
+
+// Face the two doorways into the cross-passage. Keep the arrows on the
+// outer ends of the signs when viewed from either direction.
+function exitSigns(T,group){
+  const plane=new T.PlaneGeometry(.78,.255);
+  for(const side of [-1,1]){
+    const label=document.createElement('canvas');
+    label.width=512;label.height=168;
+    const ctx=label.getContext('2d');
+    ctx.fillStyle='#382417';
+    ctx.fillRect(0,0,512,168);
+    ctx.strokeStyle='#c59958';
+    ctx.lineWidth=5;
+    ctx.strokeRect(9,9,494,150);
+    ctx.fillStyle='#ffebbc';
+    ctx.font='bold 88px Arial, sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('EXIT',256-side*82,116);
+    ctx.translate(256+side*140,84);
+    ctx.scale(side,1);
+    ctx.beginPath();
+    ctx.moveTo(-65,0);ctx.lineTo(63,0);
+    ctx.moveTo(18,-43);ctx.lineTo(63,0);ctx.lineTo(18,43);
+    ctx.lineWidth=17;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle=ctx.fillStyle;ctx.stroke();
+    const map=new T.CanvasTexture(label);
+    map.colorSpace=T.SRGBColorSpace;
+    map.anisotropy=4;
+    const material=new T.MeshBasicMaterial({map,toneMapped:false});
+    for(const [facing,z,jamb] of [[1,-44,1.73],[-1,-39.86-.723/2,1.47]]){
+      const sign=new T.Mesh(plane,material);
+      sign.rotation.y=facing===1?0:Math.PI;
+      sign.position.set(facing*side*(jamb+.47),floor+1.73,z+facing*.016);
+      group.add(sign);
+    }
+  }
 }
 
 export function buildHalls(T,root,kit){
@@ -52,7 +99,7 @@ export function buildHalls(T,root,kit){
     for(const s of [-1,1]){
       const along=(width/2+.224)*s;
       const cx=x+nz*along,cz=z-nx*along;
-      block(cx+nx*len/2,cz+nz*len/2,nx?len:.44,nx?.44:len);
+      block(cx+nx*len/2,cz+nz*len/2,nx?len:.44,nx?.44:len,true);
       const points=new T.Shape();
       points.moveTo(0,base);points.lineTo(len,base);points.lineTo(len,base+.48);
       points.bezierCurveTo(len-.46,base+.45,len-.82,base+.58,len-1,base+.91);
@@ -86,6 +133,7 @@ export function buildHalls(T,root,kit){
   }
   doorway(-13.23,2.72,4.75,13.92);doorway(-29.21,2.79,5.42,13.92);
   doorway(-39.86,2.94,5.42,13.92);
+  exitSigns(T,g);
   for(const s of [-1,1]){
     for(const [a,b,h] of [[-44.2,-43.225,5.42],[-40.16,-29,5.42],[-29,-13.47,4.75]]){
       pier(s*6.71,(a+b)/2,.6,b-a,h);
