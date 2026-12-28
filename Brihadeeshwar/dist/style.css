@@ -206,3 +206,7 @@ header,footer{position:absolute;left:clamp(16px,3.2vw,60px);right:clamp(16px,3.2
   #lessonMeter:not([hidden]) {margin-top:4px}
   #lesson h2 {margin:1px 0}
 }
+
+@media(pointer:coarse) {
+  #hint.swipe {display:block;top:max(86px,calc(env(safe-area-inset-top) + 68px));bottom:auto;width:max-content;max-width:90vw;text-align:center}
+}

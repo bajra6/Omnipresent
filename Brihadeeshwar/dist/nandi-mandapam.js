@@ -275,7 +275,7 @@ function dressedStone(T,hall,granite){
 }
 
 // The stone basement returns at the shoulders of the projecting west bay.
-// Leave the centre of each stair open through the mouldings and collision rim.
+// Leave the centre of each stair open through the mouldings.
 function platform(cut,box,block){
   const z=pavilionZ;
   const courses=[[.355,.01,.64],[.42,.03,.87],[.46,.07,.93],[.48,.13,.67],
@@ -293,8 +293,8 @@ function platform(cut,box,block){
         return [x+c*du-s*inset,y,z+d-s*du-c*inset,0,0,ao*shade];
       });
     }
-    // Split the curb only at the actual flights. Walkers can skirt the bull.
-    block(x,z+d,Math.abs(c)*length+.055,Math.abs(s)*length+.055);
+    // The low rim is walkable. The enclosure around the bull stays solid.
+    block(x,z+d,Math.abs(c)*length+.055,Math.abs(s)*length+.055,true);
   }
   const end=stairWidth/2;
   edge(0,halfLength,0,halfWidth*2);
@@ -337,7 +337,7 @@ function flights(stone,block){
     // A single raked cheek on either side, terminating in a rolled stone end.
     for(const side of sides){
       const centre=side*(stairWidth/2+.159),toe=approach-.134;
-      block(x+c*centre+s*approach/2,pavilionZ+d-s*centre+c*approach/2,abs(c)*.318+abs(s)*approach,abs(s)*.318+abs(c)*approach);
+      block(x+c*centre+s*approach/2,pavilionZ+d-s*centre+c*approach/2,abs(c)*.318+abs(s)*approach,abs(s)*.318+abs(c)*approach,true);
       stone.grid(16,26,(u,v)=>{
         const q=toe*(1-v),f=Math.min(1,Math.max(0,(q-.11)/(toe-.31)));
         const h=deck+.175-(deck-.695)*f*f*(3-2*f);

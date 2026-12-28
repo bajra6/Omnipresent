@@ -13,7 +13,7 @@ const {deck,width,back,front,run,stair}=ganesha;
 
 export function buildGanapati(T,root,kit){
   const {x,z,name}=ganesha;
-  const block=(a,b,w,d)=>kit.block(x+a,z+b,w,d);
+  const block=(a,b,w,d,walkable)=>kit.block(x+a,z+b,w,d,walkable);
   const put=(shape,a,y,b,...rest)=>kit.put(shape,x+a,y,z+b,...rest);
   const {g,A,box:core,end}=mason(T,root,{...kit,put,block},name);
   g.position.set(x,0,z);
@@ -67,8 +67,8 @@ export function buildGanapati(T,root,kit){
   // A few large worn paving slabs instead of a seamless porch floor.
   for(let i=0;i<3;i++)course(0,3.136+i*1.245,7.35,1.243,deck-.059,.065,5);
   for(const s of sides){
-    block(s*(width+stair)/4,front,(width-stair)/2,.045);
-    block(s*(width/2-.045),mid,.09,half*2);
+    block(s*(width+stair)/4,front,(width-stair)/2,.045,true);
+    block(s*(width/2-.045),mid,.09,half*2,true);
   }
   for(let i=0;i<9;i++){
     const h=deck*(i+1)/9,d=run/18;

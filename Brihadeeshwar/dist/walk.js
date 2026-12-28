@@ -172,7 +172,9 @@ async function start(){
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas);resize();
+  let lastFloor,eyeOffset=0;
   function teleport(v){
+    lastFloor=undefined;eyeOffset=0;
     overhead=!!v.aerial;
     scene.fog.density=overhead ? .00312 : walkingFog;
     if(lens!==(v.lens||0)||frameGate!==!!v.frameGate){lens=v.lens||0;frameGate=!!v.frameGate;resize();}
@@ -506,11 +508,24 @@ async function start(){
     if(ready&&!e.repeat&&!e.code.startsWith('Shift'))pendingSteps.add(e.code);
     keys.add(e.code);
     if(!e.repeat)markArrows();
-    el('hint').style.opacity=0;
+    if(locked())hint.style.opacity=0;
+    else if(e.code.startsWith('Arrow')||['KeyW','KeyA','KeyS','KeyD'].includes(e.code))showLookHint();
   });
   window.addEventListener('keyup',e=>{
     if(keys.has(e.code))finishStep(e.code);
   });
+  const hint=el('hint');
+  let hintTimer;
+  function showLookHint(){
+    if(!lesson.hidden||panel.open||locked()||look)return;
+    const touch=touchControls.matches;
+    hint.classList.toggle('swipe',touch);
+    const message=touch?'Swipe on the temple view to look around':dragMode?'Click and drag to look around':'Click anywhere on the temple view to look around';
+    if(hint.textContent!==message)hint.textContent=message;
+    hint.style.opacity=1;
+    clearTimeout(hintTimer);
+    hintTimer=setTimeout(()=>{hint.style.opacity=0;},3500);
+  }
   let look=null;
   function turn(dx,dy){
     dirty=true;
@@ -535,11 +550,14 @@ async function start(){
   function useDrag(){
     dragMode=true;
     if(!lesson.hidden&&lesson.dataset.step==='capture')teach(resumeStep);
-    el('hint').textContent='Drag to look around \u00b7 M for map';
+    hint.style.opacity=1;
+    hint.textContent='Drag to look around \u00b7 M for map';
   }
   document.addEventListener('pointerlockerror',useDrag);
   canvas.onpointerdown=e=>{
     if(e.button!==0||panel.open)return;
+    clearTimeout(hintTimer);
+    hint.style.opacity=0;
     canvas.focus();
     if(e.pointerType==='mouse'&&!dragMode){
       if(locked()||(!lesson.hidden&&lesson.dataset.step!=='capture'))return;
@@ -550,19 +568,24 @@ async function start(){
       }
     }
     if(!lesson.hidden&&lesson.dataset.step==='capture')teach(resumeStep);
-    look={id:e.pointerId,x:e.clientX,y:e.clientY};
+    look={id:e.pointerId,x:e.clientX,y:e.clientY,travel:0};
     canvas.setPointerCapture(e.pointerId);
   };
   document.addEventListener('mousemove',e=>{
     if(locked()&&!panel.open)turn(e.movementX,e.movementY);
   });
   canvas.onpointermove=e=>{
-    if(panel.open||locked()||look?.id!==e.pointerId)return;
+    if(panel.open||locked())return;
+    if(e.pointerType==='mouse'&&!e.buttons)showLookHint();
+    if(look?.id!==e.pointerId)return;
+    look.travel+=Math.hypot(e.clientX-look.x,e.clientY-look.y);
     turn(e.clientX-look.x,e.clientY-look.y);
     look.x=e.clientX;look.y=e.clientY;
   };
   canvas.onlostpointercapture=()=>{
+    const tapped=look&&look.travel<6&&touchControls.matches;
     look=null;
+    if(tapped)showLookHint();
     if(!lesson.hidden)dirty=true;
   };
   document.addEventListener('pointerlockchange',()=>{
@@ -573,7 +596,8 @@ async function start(){
       else if(!locked()&&step==='release')teach('map');
       else if(!locked()&&!touchControls.matches&&lookSteps.includes(step))promptCapture(step);
     }
-    el('hint').textContent=locked()?'Esc for pointer \u00b7 Shift to run \u00b7 M for map':'Click the temple to look around \u00b7 M for map';
+    clearTimeout(hintTimer);
+    hint.textContent=locked()?'Esc for pointer \u00b7 Shift to run \u00b7 M for map':'Click the temple to look around \u00b7 M for map';
     el('hint').style.opacity=1;
   });
   // Track each finger separately so releasing one direction leaves the
@@ -586,7 +610,7 @@ async function start(){
       heldArrows.set(e.pointerId,button.dataset.step);
       pendingSteps.add(e.pointerId);
       markArrows();
-      el('hint').style.opacity=0;
+      showLookHint();
       music.start();
     };
     button.onpointerup=e=>finishStep(e.pointerId);
@@ -605,9 +629,13 @@ async function start(){
       }
     };
   }
-  function occupied(x,z,padding){return obstacles.some(o=>x>o.minX-padding&&x<o.maxX+padding&&z>o.minZ-padding&&z<o.maxZ+padding);}
+  const solid=obstacles.filter(o=>!o.walkable);
+  function occupied(x,z,padding){return solid.some(o=>x>o.minX-padding&&x<o.maxX+padding&&z>o.minZ-padding&&z<o.maxZ+padding);}
   function allowed(x,z){
-    return Math.abs(ground(x,z)-ground(player.position.x,player.position.z))<.3&&withinWorld(x,z)&&!occupied(x,z,.29);
+    // Height alone blocks travel only at the main temple. Courtyard shrines
+    // use their actual walls, pillars and altar boundaries.
+    const p=player.position;
+    return withinWorld(x,z)&&!occupied(x,z,.29)&&Math.abs(templeHeight(x,z)-templeHeight(p.x,p.z))<.3;
   }
   function pressed(...codes){
     for(const code of heldArrows.values())if(codes.includes(code))return 1;
@@ -655,7 +683,14 @@ async function start(){
       const name=locationName(p.x,p.z);
       if(el('landmark').textContent!==name)el('landmark').textContent=name;
     }
-    camera.position.set(p.x,1.7+Math.max(ground(p.x,p.z),cloisterHeight(p.x,p.z),pavilionHeight(p.x,p.z)),p.z);
+    const floor=Math.max(ground(p.x,p.z),cloisterHeight(p.x,p.z),pavilionHeight(p.x,p.z));
+    // Ease large ledge changes without sinking the camera into the stone.
+    if(lastFloor!==undefined&&Math.abs(lastFloor-floor)>.3)
+      eyeOffset=Math.max(-1.2,eyeOffset+lastFloor-floor);
+    lastFloor=floor;
+    eyeOffset*=Math.exp(-15*dt);
+    if(Math.abs(eyeOffset)<.005)eyeOffset=0;
+    camera.position.set(p.x,1.7+floor+eyeOffset,p.z);
     if(overhead)camera.position.set(0,77,180);
     sky.position.copy(camera.position);
     camera.rotation.set(pitch,-yaw,0,'YXZ');
@@ -668,7 +703,7 @@ async function start(){
       if(moving||dirty)update(panel.open ? 0 : dt);
       const birdsChanged=!panel.open && fly(now,camera,yaw);
       if(moving||dirty||birdsChanged)renderer.render(scene, camera);
-      dirty = false;
+      dirty = eyeOffset!==0&&!panel.open;
       if (moving && real > 0) {
         frameTime += Math.min(real,.1);
         frameCount++;

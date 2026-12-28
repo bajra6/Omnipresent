@@ -153,20 +153,15 @@ function murugan(T,root,kit){
   chamber(-3.721,13.967,7.42,3.716,2.669);
   porch(14.06,19.129,8.079,3.626,[1.868,3.673],[14.515,16.329,18.719]);
   const {deck:floor,back,front,width,stair}=subramanya;
-  // The projecting plinth extends beyond the chamber walls. The visitor
-  // can reach the raised porch through the two stair openings only.
+  // Keep the projecting stonework solid along the chamber, up to the open porch.
   const edge=width/2;
-  const sideStart=sideFlight.z-sideFlight.width/2,sideEnd=sideFlight.z+sideFlight.width/2;
   stairs(-edge,sideFlight.z,-pi/2,sideFlight.width,sideFlight.run,0,floor,true);
   block(0,back,width,.36);
   for(const s of [-1,1]){
     const x=s*edge;
-    const rail=(a,b)=>block(x,(a+b)/2,.32,b-a);
-    if(s<0){
-      rail(back,sideStart);
-      rail(sideEnd,front);
-    }else rail(back,front);
-    block(s*(edge+stair/2)/2,front,edge-stair/2,.21);
+    block(x,(back+13.967)/2,.32,13.967-back);
+    block(x,(13.967+front)/2,.32,front-13.967,true);
+    block(s*(edge+stair/2)/2,front,edge-stair/2,.21,true);
   }
   for(const s of [-1,1]){
     const a=s*pi/2;

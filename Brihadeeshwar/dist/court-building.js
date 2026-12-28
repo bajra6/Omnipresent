@@ -9,7 +9,7 @@ const signs=[-1,1];
 export function courtBuilding(T,root,kit,site){
   const {name,x,z,south,deck,width,front,back,run,ground=0}=site;
   const angle=south?-PI/2:0;
-  const block=(a,b,w,d)=>south?kit.block(x-b,z+a,d,w):kit.block(x+a,z+b,w,d);
+  const block=(a,b,w,d,walkable)=>south?kit.block(x-b,z+a,d,w,walkable):kit.block(x+a,z+b,w,d,walkable);
   const put=(form,a,y,b,w,h,d,tint,kind,ry=0,...rest)=>
     kit.put(form,x+(south?-b:a),y,z+(south?a:b),w,h,d,tint,kind,ry+angle,...rest);
   const m=mason(T,root,{...kit,block,put},name);
@@ -72,7 +72,7 @@ export function courtBuilding(T,root,kit,site){
     if(!rail)return;
     for(const k of signs){
       const u=(w/2+.149)*k;
-      block(x+c*u+s*d/2,z-s*u+c*d/2,abs(c)*.298+abs(s)*d,abs(s)*.298+abs(c)*d);
+      block(x+c*u+s*d/2,z-s*u+c*d/2,abs(c)*.298+abs(s)*d,abs(s)*.298+abs(c)*d,true);
       stone.grid(10,22,(q,v)=>{
         const t=(1-v)*d,f=max(0,min(1,(t/d-.034)/.89));
         const h=y1+.228-(y1-y0-.174)*f*f*(3-2*f);

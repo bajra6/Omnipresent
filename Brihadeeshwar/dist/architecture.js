@@ -18,7 +18,8 @@ export async function buildArchitecture(THREE, scene) {
   scene.add(root);
   const obstacles = [];
   const pi = Math.PI;
-  const block = (x, z, w, d) => obstacles.push({minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2});
+  // Walkable edges still cast contact shadows and appear on the map.
+  const block = (x, z, w, d, walkable=false) => obstacles.push({walkable,minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2});
   let seed = 71421;
   const random = () => { seed = (Math.imul(seed,1664525) + 1013904223) >>> 0; return seed/4294967296; };
   const materials = {
