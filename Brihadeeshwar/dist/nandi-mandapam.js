@@ -363,7 +363,7 @@ function canopy(T,parent,cut,box){
   // The middle spine steps out beyond both side aisles. The two end
   // corbels on the west pass the leading edge of the stone basement.
   const spans=[[-aisle,-inner,low],[-inner,inner,high],[inner,aisle,low]];
-  const mural=new T.TextureLoader().load(new URL('./textures/nandi-lotus.jpg',import.meta.url).href);
+  const mural=new T.TextureLoader().load(new URL('./textures/nandi-lotus.webp',import.meta.url).href);
   mural.colorSpace=T.SRGBColorSpace;
   mural.anisotropy=8;
   const paint=new T.MeshStandardMaterial({map:mural,roughness:.98});
@@ -549,7 +549,7 @@ export function buildMandapam(T,root,{put,block,materials}){
   const hall=new T.Group();
   hall.name='Nandi mandapam - stonework and kodi maram';
   root.add(hall);
-  const map=new T.TextureLoader().load(new URL('./textures/nandi-carvings.jpg',import.meta.url).href);
+  const map=new T.TextureLoader().load(new URL('./textures/nandi-carvings.webp',import.meta.url).href);
   map.colorSpace=T.SRGBColorSpace;
   map.anisotropy=8;
   const cut=batch(T,hall,stonePhoto(T,map,3.2,.017,materials.granite.map));

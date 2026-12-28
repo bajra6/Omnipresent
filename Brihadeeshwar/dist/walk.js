@@ -1,3 +1,4 @@
+import {setupMusic} from './music.js';
 import {outerOutline,innerOutline,gates,maratha,outer,withinWorld,locationName} from './precincts.js';
 import {courtyardHeight} from './court.js';
 import {templeHeight} from './halls.js';
@@ -57,14 +58,9 @@ function advance(value,label){
 }
 
 async function start(){
-  // Give the initial panel a paint before the synchronous geometry build.
+  // Paint the welcome panel before creating the WebGL context.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   advance(4,'Building the temple');
-  const started=performance.now();
-  const timer=setInterval(()=>{
-    el('elapsed').textContent=Math.floor((performance.now()-started)/1000)+'s elapsed';
-  },500);
-
   const manager=T.DefaultLoadingManager;
   let failed=false;
   manager.onError=url=>{
@@ -80,7 +76,9 @@ async function start(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(63,1,.08,480);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
-  const {obstacles}=buildArchitecture(T,scene);
+  // Keep the manager open while the browser paints and decodes between builds.
+  manager.itemStart('courtyard');
+  const {obstacles}=await buildArchitecture(T,scene);
   // Keep one local lamp for the four secondary shrines. Its position is
   // attached to the altar and its intensity fades before changing rooms.
   const altarLight=new T.PointLight(0xffce89,0,5.8,2);
@@ -113,7 +111,6 @@ async function start(){
   advance(15,'Loading stonework and scenery');
   manager.onLoad=()=>{
     if(failed){
-      clearInterval(timer);
       el('loading').textContent='A temple texture failed to load. Refresh the page to try again.';
       return;
     }
@@ -124,6 +121,7 @@ async function start(){
       dirty=true;
     }));
   };
+  manager.itemEnd('courtyard');
   const player=new T.Object3D(),keys=new Set(),stick={x:0,y:0};
   let yaw,pitch,last=0,frameTime=0,frameCount=0;
   let pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.65);
@@ -209,14 +207,28 @@ async function start(){
     stopWalking();
     el('directions').hidden=map;
     el('mapView').hidden=!map;
+    panel.setAttribute('aria-labelledby',map?'mapTitle':'verse');
+    el('references').open=false;
     if(map)plan();
     if(!panel.open)panel.showModal();
     panel.scrollTop=0;
+    el('directions').scrollTop=0;
   }
+  el('enter').onclick=()=>{
+    panel.close();
+    canvas.focus();
+    music.start();
+  };
+  panel.addEventListener('close',()=>{
+    panel.classList.remove('welcome');
+    el('references').open=false;
+  });
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
-  panel.addEventListener('click',e=>{if(e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
-  // Keep the detailed views available at their existing URL fragments.
-  const mapOrder=[0,1,3,5,33,6,35];
+  panel.addEventListener('click',e=>{if(el('loading').hidden&&e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
+  const music=setupMusic(el('musicButton'));
+  canvas.addEventListener('click',music.start);
+
+  const mapOrder=[0,1,3,5,33,10,6,35];
   for(const i of mapOrder){
     const v=views[i];
     const button=document.createElement('button');
@@ -227,7 +239,11 @@ async function start(){
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if((e.code==='KeyM'||e.key?.toLowerCase()==='m') && ready){
+    if(e.code==='KeyB' && ready && !panel.open){
+      if(!e.repeat)music.toggle();
+      return;
+    }
+    if(!panel.classList.contains('welcome')&&(e.code==='KeyM'||e.key?.toLowerCase()==='m') && ready){
       e.preventDefault();
       if(e.repeat)return;
       if(panel.open && !el('mapView').hidden){
@@ -237,6 +253,7 @@ async function start(){
       return;
     }
     if(panel.open||!valid.has(e.code))return;
+    if(ready&&!e.repeat)music.start();
     e.preventDefault();
     keys.add(e.code);
     el('hint').style.opacity=0;
@@ -278,6 +295,7 @@ async function start(){
     el('hint').style.opacity=1;
   });
   const pad=el('pad');let touch=null;
+  pad.addEventListener('pointerup',music.start);
   function movePad(e){const rect=pad.getBoundingClientRect(),r=rect.width*.35;
     const x=(e.clientX-rect.left-rect.width*.5)/r,y=(e.clientY-rect.top-rect.height*.5)/r,l=Math.max(1,Math.hypot(x,y));
     stick.x=x/l;stick.y=-y/l;el('knob').style.transform='translate('+stick.x*r+'px,'+-stick.y*r+'px)';}
@@ -337,9 +355,9 @@ async function start(){
         }
       }
       if(!el('loading').hidden && !renderer.getContext().isContextLost()){
-        clearInterval(timer);
         advance(100,'Courtyard ready');
         el('loading').hidden=true;
+        el('enter').hidden=false;
       }
     }
     requestAnimationFrame(frame);

@@ -30,7 +30,7 @@ export function atelier(T,root){
     return g;
   }
   function photo(name,shade,amount){
-    const map=new T.TextureLoader().load(new URL('./textures/'+name+'.jpg',import.meta.url).href);
+    const map=new T.TextureLoader().load(new URL('./textures/'+name+'.webp',import.meta.url).href);
     map.colorSpace=T.SRGBColorSpace;
     map.anisotropy=8;
     const m=new T.MeshStandardMaterial({color:shade,map,bumpMap:map,bumpScale:amount,roughness:.93,side:T.DoubleSide});

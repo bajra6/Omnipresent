@@ -49,7 +49,7 @@ export function buildEnvironment(T, scene, obstacles, shadowSize) {
   scene.add(hemi, sun, sun.target);
   scene.fog = new T.FogExp2(0xb69aad, .0046);
   scene.background = new T.Color(0x876e84);
-  const panorama = new T.TextureLoader().load(new URL('./textures/sky.jpg', import.meta.url).href);
+  const panorama = new T.TextureLoader().load(new URL('./textures/sky.webp', import.meta.url).href);
   panorama.colorSpace = T.SRGBColorSpace;
   const dome = new T.Mesh(
     new T.SphereGeometry(330, 64, 32),

@@ -7,7 +7,7 @@ export function plantGrounds(T,group,block){
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const range=(a,b)=>a+(b-a)*random();
   const {PI,cos,sin}=Math;
-  const bark=new T.TextureLoader().load(new URL('./textures/compound-bark.jpg',import.meta.url).href);
+  const bark=new T.TextureLoader().load(new URL('./textures/compound-bark.webp',import.meta.url).href);
   const foliage=new T.TextureLoader().load(new URL('./textures/compound-foliage.webp',import.meta.url).href);
   for(const map of [bark,foliage]){
     map.colorSpace=T.SRGBColorSpace;

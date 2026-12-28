@@ -2,7 +2,7 @@
 export function stoneMaterial(T, asset, normalStrength, repeats = 1) {
   const loader = new T.TextureLoader();
   function texture(kind) {
-    const map = loader.load(new URL('./textures/' + asset + '-' + kind + '.jpg', import.meta.url).href);
+    const map = loader.load(new URL('./textures/' + asset + '-' + kind + '.webp', import.meta.url).href);
     if (kind === 'color') map.colorSpace = T.SRGBColorSpace;
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.repeat.set(repeats, repeats);
@@ -88,7 +88,7 @@ export function reliefPanels(T) {
       geometries[detail+i] = panel;
     }
   }
-  const atlas = new T.TextureLoader().load(new URL('./textures/guardians.jpg', import.meta.url).href, map => {
+  const atlas = new T.TextureLoader().load(new URL('./textures/guardians.webp', import.meta.url).href, map => {
     // The low-frequency depth shapes the silhouettes. Fine chisel marks are
     // shaded by the bump map, so there is no need for per-pixel triangles.
     const canvas = document.createElement('canvas');

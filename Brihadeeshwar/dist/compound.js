@@ -157,7 +157,7 @@ function innerWall(put,block){
 // Road, inspection paths, lawns and planted ground share one horizontal mesh.
 // Preserve the centreline from the eastern approach through both thresholds.
 function grounds(T,parent,put){
-  const grass=new T.TextureLoader().load(new URL('./textures/outer-lawn.jpg',import.meta.url).href);
+  const grass=new T.TextureLoader().load(new URL('./textures/outer-lawn.webp',import.meta.url).href);
   grass.colorSpace=T.SRGBColorSpace;
   grass.wrapS=grass.wrapT=T.RepeatWrapping;
   grass.anisotropy=4;

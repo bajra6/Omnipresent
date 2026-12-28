@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#282923">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/svg+xml" href="./temple.svg">
   <title>Brihadeeshwar · Temple Walk</title>
+  <link rel="modulepreload" href="./vendor/three.module.min.js">
+  <link rel="modulepreload" href="./architecture.js">
+  <link rel="preload" as="image" href="./courtyard.webp">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -19,28 +22,45 @@
     <footer>
       <div class="position"><span class="place">Temple walk</span><h2 id="landmark">Maratha entrance</h2></div>
       <div class="tools">
+        <button id="musicButton" aria-label="Background music" aria-pressed="true" title="Toggle music (B)" aria-keyshortcuts="B">Music on</button>
         <button id="mapButton" title="Map (M)" aria-keyshortcuts="M" aria-haspopup="dialog">Map</button>
         <button id="help" aria-label="Walking controls and credits" aria-haspopup="dialog">?</button>
       </div>
     </footer>
     <div id="hint">WASD to walk, Shift to run <span>·</span> M for map</div>
     <div id="pad" aria-label="Drag to walk"><div id="knob"></div></div>
-    <div id="loading">
-      <div class="arrival">
-        <div class="place">Thanjavur &middot; Tamil Nadu</div>
-        <h2>Brihadeeshwar</h2>
-        <div class="loadRow"><span id="stage" role="status">Opening the courtyard</span><span id="percent">0%</span></div>
-        <progress id="progress" max="100" value="0" aria-labelledby="stage"></progress>
-        <div id="elapsed"></div>
-      </div>
-    </div>
-    <dialog id="panel">
+
+    <dialog id="panel" class="welcome" aria-labelledby="verse">
       <div class="panel-head"><span class="place">Temple walk</span><button id="close" aria-label="Close">×</button></div>
-      <section id="directions"><h2>Find your footing</h2>
-        <p>Walk with WASD or the arrow keys. Hold Shift to run. Move the mouse to look around. Click the scene once for continuous mouse-look and press Escape to use the menus. I, J, K and L also turn the view. Press M to open or close the map.</p>
-        <p>On a touch screen, drag the lower-left walking pad and swipe the scene to look around.</p>
-        <p>Explore at eye level. Use the map to move to another viewpoint. The vimana crown and side views of the gateways zoom out when you start walking.</p>
-        <hr><h3>About the rendering</h3><p>This artist’s interpretation draws on the layout and architecture of Brihadeeshwar Temple in Thanjavur. This present-day courtyard uses modeled proportions and details.</p>
+      <section id="directions" tabindex="-1" autofocus>
+        <div class="intro">
+          <h2 id="verse" lang="ta">ஆதியும் அந்தமும் இல்லா<br>அரும்பெருஞ் சோதி</h2>
+          <p class="translation">“The great and wondrous light without beginning or end.”</p>
+          <p class="author">மாணிக்கவாசகர் · Manikkavasagar, Tiruvempavai 1</p>
+        </div>
+        <h3>Walking through Brihadeeshwar</h3>
+        <dl class="controls">
+          <dt>Walk</dt><dd>Use WASD or the arrow keys. Hold Shift to run.</dd>
+          <dt>Look</dt><dd>Move the mouse or use I, J, K, L. Click for continuous mouse-look. Esc releases the cursor.</dd>
+          <dt>Touch</dt><dd>Drag the lower-left pad to walk. Swipe to look around.</dd>
+          <dt>Map</dt><dd>Press M or tap Map. Pick Vimana crown for a close-up. Walk to zoom out.</dd>
+          <dt>Music</dt><dd>Press B or tap the music button to pause or resume.</dd>
+        </dl>
+        <p class="note">I tried to capture the grandeur of Thanjavur’s Big Temple as best I could. I took a few creative liberties, so some details may differ. This is my small attempt to let anyone, anywhere, experience the beauty of this temple in a browser.</p>
+        <p class="credit">Built with the help of 6.3 Astra.</p>
+        <details id="references">
+          <summary>Read more about references</summary>
+          <p>The opening line comes from <a href="https://ta.wikisource.org/wiki/திருவாசகம்/திருவெம்பாவை">Manikkavasagar’s Tiruvempavai</a>. The English translation is a rendering of the opening phrase.</p>
+          <p>I used the supplied site plan, photographs of the entrances and vimana, shrine portraits and <a href="https://www.youtube.com/watch?v=BgJ6oS6oCtI">this temple video</a> to guide the reconstruction.</p>
+          <h3>Courtyard and shrines</h3><p><a href="https://commons.wikimedia.org/wiki/Category:Vinayagar_shrine_at_the_Brihadisvara_Temple,_Thanjavur">Ganapati gallery</a> · <a href="https://commons.wikimedia.org/wiki/Category:Subramaniar_shrine_at_the_Brihadisvara_Temple,_Thanjavur">Front, side and rear photographs</a> · <a href="https://commons.wikimedia.org/wiki/File:Brihadeeswarar_Temple_3582.jpg">west niche</a> · <a href="https://commons.wikimedia.org/wiki/Category:Chandeshvara_shrine_at_the_Brihadisvara_Temple">Chandeshvara photographs</a> · <a href="https://commons.wikimedia.org/wiki/File:Chandikeswara_Shrine_Brihadeeswara_Temple.jpg">side elevation</a> · <a href="https://commons.wikimedia.org/wiki/File:Mahan_Sri_Karuvurar.jpg">Hari Shankar05's photograph</a> · <a href="https://commons.wikimedia.org/wiki/File:%22A_Amman_Sannathi_inside_The_Big_Temple%22.JPG">front elevation</a> · <a href="https://thrillingtravel.in/brihadeeswarar-temple-thanjavur-tanjore.html">interior photographs</a> · <a href="https://commons.wikimedia.org/wiki/Category:Mandapas_of_the_Brihadisvara_Temple">mandapa gallery</a> · <a href="https://commons.wikimedia.org/wiki/Category:Colonnades_of_the_Brihadisvara_Temple">Colonnade views</a> · <a href="https://taleof2backpackers.com/brihadeeswar-temple-tanjore/">corridor photographs</a></p>
+          <h3>Ganapati</h3><p><a href="https://thewalters.org/wp-content/uploads/2025/01/educator-guide_ganesha.pdf#page=2">Walters Art Museum guide</a> · <a href="https://commons.wikimedia.org/wiki/File:1010_CE_Brihadishwara_Shiva_Temple,_Ganesha_with_pujari,_built_by_Rajaraja_I,_Thanjavur_Tamil_Nadu_India.jpg">second view of the sanctum</a></p>
+          <h3>Nandi pavilion</h3><p><a href="https://commons.wikimedia.org/wiki/File:Brihadishvara_Temple_Nandhi_with_mandapam_view_from_temple_Entrance.jpg">Brihadishvara Temple Nandhi with mandapam view from temple Entrance</a> by Sakthibalan (CC BY-SA 4.0) · <a href="https://www.flickr.com/photos/43714545@N06/36786929164">Nandi mandapam, Thanjavur</a> by Richard Mortel (CC BY 2.0) · <a href="https://commons.wikimedia.org/wiki/File:Thanjavur_Brihadishvara_Temple_main_Entrance_view_inside_temple.jpg">Sakthibalan's courtyard view</a></p>
+          <h3>Sanctums and iconography</h3><p><a href="https://amritkaal.nic.in/writereaddata/Portal/images/pdf/034_Linga%20Des.pdf#page=1">description</a> · <a href="https://amritkaal.nic.in/writereaddata/Portal/images/pdf/035_Linga%20Panel%2001.pdf#page=1">drawing</a> · <a href="https://commons.wikimedia.org/wiki/File:Lord_Brahadeeswarar.JPG">decorated lingam</a> · <a href="https://commons.wikimedia.org/wiki/File:Dugdh_Abhishek_of_Shivalingam_inside_Tanjore_Temple.jpg">abhisheka view</a> · <a href="https://www.shakthionline.com/news/must-read/11822-tanjai-big-temple-navaratri.html">Navaratri photograph</a> · <a href="https://bhaaratviraasat.com/explore/brihadeeswara-temple-tanjavur-36">Bharat Virasat</a> · <a href="https://www.tasteyatra.com/india/thanjavur/subramanyar-shrine-brihadeeswarar-precinct">Shrine account</a> · <a href="https://govtmuseumchennai.org/uploads/topics/16567471629159.pdf#page=68">Chennai Government Museum catalogue</a></p>
+
+          <p><a href="./textures/courtyard-credits.txt">Courtyard photography credits and licences</a></p>
+          <h3>Stone and paving</h3>
+          <p>Poly Haven textures (CC0) · <a href="https://polyhaven.com/a/granite">Granite</a> · <a href="https://polyhaven.com/a/stone_floor">Stone floor</a> · <a href="https://polyhaven.com/a/rock_boulder_dry">Dry boulder</a> · <a href="https://polyhaven.com/a/red_sandstone_pavement">Red sandstone pavement</a></p>
+          <p>Rendered with <a href="./vendor/THREE-LICENSE.txt">Three.js</a>.</p>
         <a href="https://artsandculture.google.com/story/HgWhnVO44mWnIw" target="_blank" rel="noopener noreferrer">See photographs of the temple ↗</a>
         <h3>Photographic sources</h3>
         <p>Compound foliage and bark adapted from <a href="https://polyhaven.com/a/tree_small_02">Tree Small 02 by Poly Haven</a> (CC0). The gateway connections, wall sections and planting are estimated from the aerial view.</p>
@@ -78,14 +98,29 @@
           The reference photograph is licensed under
           <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.
           The shrine interiors, bronze, dressed lingam and ritual fittings are artistic reconstructions with generated textures.</p>
+        </details>
       </section>
-      <section id="mapView" hidden><h2>Temple grounds</h2><p>North is up. The arrow shows your position and direction.</p>
+      <div class="entry">
+        <div id="loading">
+          <div class="loadRow"><span id="stage" role="status">Opening the courtyard</span><span id="percent">0%</span></div>
+          <progress id="progress" max="100" value="0" aria-labelledby="stage"></progress>
+        </div>
+        <button id="enter" hidden>Begin walk <span aria-hidden="true">→</span></button>
+      </div>
+      <section id="mapView" hidden><h2 id="mapTitle">Temple grounds</h2><p>North is up. The arrow shows your position and direction.</p>
         <canvas id="plan" width="400" height="230" aria-label="Plan of the courtyard with current position"></canvas>
         <div id="locations"></div>
         <p>Walk to leave the aerial view. Press M to toggle the map.</p>
       </section>
     </dialog>
   </main>
+  <script>
+    const welcome = document.getElementById('panel');
+    welcome.showModal();
+    welcome.addEventListener('cancel', event => {
+      if (!document.getElementById('loading').hidden) event.preventDefault();
+    });
+  </script>
   <script type="module" src="./walk.js"></script>
 </body>
 </html>

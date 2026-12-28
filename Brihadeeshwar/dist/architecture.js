@@ -12,7 +12,7 @@ import { dressGranite, stoneMaterial, reliefPanels, masonry } from './surfaces.j
 
 // The courtyard's eastern approach is +Z. All dimensions are in metres.
 // Original sculptural interpretation, with separate batches for masonry and cut stone.
-export function buildArchitecture(THREE, scene) {
+export async function buildArchitecture(THREE, scene) {
   const root = new THREE.Group();
   root.name = 'Brihadeeshwar temple complex';
   scene.add(root);
@@ -37,7 +37,7 @@ export function buildArchitecture(THREE, scene) {
   niche.emissive.set(0x4e321c);
   const relief = reliefPanels(THREE);
   materials.carving = relief.material;
-  const frieze = new THREE.TextureLoader().load(new URL('./textures/frieze.jpg',import.meta.url).href);
+  const frieze = new THREE.TextureLoader().load(new URL('./textures/frieze.webp',import.meta.url).href);
   frieze.colorSpace = THREE.SRGBColorSpace;
   frieze.anisotropy = 8;
   materials.frieze = new THREE.MeshStandardMaterial({
@@ -107,16 +107,23 @@ export function buildArchitecture(THREE, scene) {
   const dressed=(form,x,y,z,w,h,d,tint,kind='trim',...rotation)=>
     put(form,x,y,z,w,h,d,tint,kind==='trim'?'granite':kind,...rotation);
   const kit={put:dressed,block,materials:{...materials,trim:granite},photos:new Map()};
+  // Let image requests start and leave time for input on the welcome panel.
+  const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(resolve=>setTimeout(resolve,0));
+  await yieldToBrowser();
   const crownBase=buildSanctuary(THREE,root,kit);
   buildHalls(THREE,root,kit);
+  await yieldToBrowser();
   const nandi=buildPavilion(THREE,root,{put,block,face,materials});
   buildVimanaCrown(THREE,root,0,crownBase,-56,kit.materials,nandi,kit.vimanaMap);
   buildRajarajan(THREE,root,{put,block,materials});
   buildCloister(THREE,root,{put:dressed,materials,block,geometries});
+  await yieldToBrowser();
   buildCourt(THREE,root,kit);
   buildCompound(THREE,root,{materials,put,block});
+  await yieldToBrowser();
   buildKeralantakan(THREE,root,{materials,block,put});
   buildMaratha(THREE,root,block,materials);
+  await yieldToBrowser();
   for(const {form,mat,matrices,colors} of batches.values()){
     if (form === 'box') {
       root.add(masonry(THREE, geometries.box, materials[mat], matrices, colors, mat === 'wall'));

@@ -5,7 +5,7 @@ const cache=new WeakMap();
 export function pujaMaterial(T){
   let material=cache.get(T.DefaultLoadingManager);
   if(!material){
-    const map=new T.TextureLoader().load(new URL('./textures/puja.jpg',import.meta.url).href);
+    const map=new T.TextureLoader().load(new URL('./textures/puja.webp',import.meta.url).href);
     map.colorSpace=T.SRGBColorSpace;map.anisotropy=6;
     material=new T.MeshStandardMaterial({map,color:0xf1ded1,roughness:.4,metalness:.37,
       bumpMap:map,bumpScale:.0015,emissiveMap:map,emissive:0x957357,side:T.DoubleSide});

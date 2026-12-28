@@ -1,10 +1,10 @@
 # Gateway side textures
 
-Both images were made with the built-in image generator and encoded as JPEGs for the browser. They are artist's reconstructions. Neither is a survey image. The two ends of each tower share a texture. The Keralantakan ground-floor deities have separate textures.
+Both images were made with the built-in image generator and encoded as WebP for the browser. They are artist's reconstructions. Neither is a survey image. The two ends of each tower share a texture. The Keralantakan ground-floor deities have separate textures.
 
 ## Keralantakan
 
-[Side texture](../dist/textures/keralantakan-end.jpg) based on the supplied oblique photograph of the eastern approach.
+[Side texture](../dist/textures/keralantakan-end.webp) based on the supplied oblique photograph of the eastern approach.
 
 ### Generation prompt
 
@@ -12,7 +12,7 @@ Use case: photorealistic-natural. Asset type: orthographic photo texture for the
 
 ## Rajarajan
 
-[Side texture](../dist/textures/rajarajan-end.jpg) based on [the oblique photograph by Sakthibalan](https://commons.wikimedia.org/wiki/File:Brihadishvara_Temple_main_entrance_gopurams_closeup.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The reference was cropped and the foreshortened side was reconstructed. The resulting side texture is available under the same license.
+[Side texture](../dist/textures/rajarajan-end.webp) based on [the oblique photograph by Sakthibalan](https://commons.wikimedia.org/wiki/File:Brihadishvara_Temple_main_entrance_gopurams_closeup.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The reference was cropped and the foreshortened side was reconstructed. The resulting side texture is available under the same license.
 
 ### Generation prompt
 

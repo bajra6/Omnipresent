@@ -12,7 +12,7 @@ const niches=[
 ];
 
 function readAtlas(T,file,ready){
-  new T.TextureLoader().load(new URL('./textures/'+file+'.jpg',import.meta.url).href,source=>{
+  new T.TextureLoader().load(new URL('./textures/'+file+'.webp',import.meta.url).href,source=>{
     const canvas=document.createElement('canvas');
     const w=canvas.width=source.image.width,h=canvas.height=source.image.height;
     const ctx=canvas.getContext('2d');

@@ -10,7 +10,7 @@ export function buildMaratha(T,root,block,materials){
   gate.name='Maratha entrance';
   gate.position.z=center;
   root.add(gate);
-  const finish=new T.TextureLoader().load(new URL('./textures/maratha-plaster.jpg',import.meta.url).href);
+  const finish=new T.TextureLoader().load(new URL('./textures/maratha-plaster.webp',import.meta.url).href);
   finish.colorSpace=T.SRGBColorSpace;
   finish.wrapS=finish.wrapT=T.RepeatWrapping;
   finish.anisotropy=8;
