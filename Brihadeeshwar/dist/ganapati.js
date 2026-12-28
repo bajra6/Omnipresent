@@ -81,7 +81,7 @@ export function buildGanapati(T,root,kit){
   // Projecting pilasters return around the back. Behind the porch the
   // door remains a deep open reveal, with no image across its opening.
   box(0,deck+1.62,-1.275,5.55,3.24,3.01,.87);
-  block(0,-.2,5.68,5.46);
+  block(0,.62,5.68,7.10);
   core(0,deck+.113,1.405,2.29,.226,2.38,'#78634e');
   box(0,deck+.097,2.683,2.272,.197,.212,.74);
   core(0,deck+1.55,.27,2.48,3.1,.14,'#302621');

@@ -3,6 +3,9 @@ import {batch,stonePhoto,crop,mould} from './temple-stone.js';
 // Source rectangles use Nicholas.iyadurai's side elevation at 40% scale.
 // Keep the masonry courses horizontal. Map the engraved stones individually
 // so that holes, rounded bands and the returns of pillars have real depth.
+// Keep both the structural piers and their carved outer skins clear of
+// the entrance sculptures. The rear pair used to run through the figures.
+export const porchPosts=[3.998,5.25];
 export function hallExterior(T,g,A,kit,stairs){
   const {PI,sin,cos,abs,max,min,exp}=Math;
   const mineral=kit.materials.trim.map;
@@ -218,7 +221,7 @@ export function hallExterior(T,g,A,kit,stairs){
     inner.block(-15.624*sign,10.14,0,5.282,.154,.502,rim);
     // The existing entry is open on three faces. Profile the tops of the
     // columns without reducing the space around a stair or the central path.
-    for(const z of [-7.949,-10.011,-12.51])for(const pos of [2.93,5.068]){
+    for(const z of [-7.949,-10.011,-12.51])for(const pos of porchPosts){
       const x=pos*sign;
       const profile=[[2.879,.449],[3.048,.456],[3.11,.377],[3.402,.369],[3.449,.399],
         [3.521,.376],[3.58,.303],[5.643,.301],[5.786,.362],[5.863,.318],

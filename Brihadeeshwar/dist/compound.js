@@ -196,10 +196,10 @@ function grounds(T,parent,put){
     lawn(w+1.06,132,west-37,152,.019,.713);
     lawn(11.01,w+1.06,east+1.726,maratha.east+4,.023,1.051);
     lawn(4.75,w+1.06,maratha.east+4,152,.023,.952);
-    lawn(2.64,4.75,maratha.east+4,132,.033,.912);
+    lawn(2.64,4.75,maratha.east+4,141,.033,.912);
     // Flush kerbs separating the bridge walk from the lawns.
     for(const [d,lo,hi] of [[side-1.57,inner.east+5.295,east-6.171],
-      [side+1.62,inner.west-1.62,east-3.25],[4.75,maratha.east+4,131.4]]){
+      [side+1.62,inner.west-1.62,east-3.25],[4.75,maratha.east+4,140.4]]){
       put('box',sign*d,.064,(lo+hi)/2,.164,.124,hi-lo,'#ac9574');
     }
     for(const z of [inner.east+5.295,east-6.171]){
@@ -213,7 +213,7 @@ function grounds(T,parent,put){
   turf(-w-1.07,w+1.07,west-37,west-.933,.018,.776);
   // A narrow earth margin at either side of the paved ceremonial path.
   for(const s of [-1,1]){
-    put('box',s*2.574,.025,maratha.east+13,.133,.049,20.051,'#c8af8f');
+    put('box',s*2.574,.025,maratha.east+17.5,.133,.049,29.051,'#c8af8f');
   }
   // Continue the ground beyond the walkable boundary in elevated views.
   // This strip lies below the courtyard paving, with no overlapping faces.

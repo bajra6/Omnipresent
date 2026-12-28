@@ -44,7 +44,7 @@ export function courtBuilding(T,root,kit,site){
       }
     }
   }
-  function pedestal(a,b,w,y,rise){
+  function pedestal(a,b,w,y,rise,x=0){
     const courses=[[0,0,.52],[.073,0,.91],[.089,-.032,.86],[.123,-.044,.83],
       [.14,-.09,.65],[.33,-.09,.91],[.351,-.037,.94],[.382,.01,.93],
       [.421,.01,.86],[.455,-.056,.71],[.489,-.132,.66],[.697,-.132,.91],
@@ -52,11 +52,11 @@ export function courtBuilding(T,root,kit,site){
       [.879,-.109,.73],[.903,-.143,.66],[.936,-.04,.71],[.954,.014,.96],
       [.989,.014,1],[1,-.018,1]];
     const f=min(1,rise);
-    profile(0,(a+b)/2,courses.map(([dy,d,t])=>[y+dy*rise,w/2+d*f,(b-a)/2+d*f,t]),0,.01);
-    slab(0,y+rise-.046,(a+b)/2,w-.016,.096,b-a-.016);
+    profile(x,(a+b)/2,courses.map(([dy,d,t])=>[y+dy*rise,w/2+d*f,(b-a)/2+d*f,t]),0,.01);
+    slab(x,y+rise-.046,(a+b)/2,w-.016,.096,b-a-.016);
     for(const s of signs){
       const n=Math.ceil((b-a)/.37);
-      for(let j=0;j<n;j++)slab(s*(w/2-.076*f),y+rise*.232,a+(j+.5)*(b-a)/n,.075*f,.203*rise,.093,.87);
+      for(let j=0;j<n;j++)slab(x+s*(w/2-.076*f),y+rise*.232,a+(j+.5)*(b-a)/n,.075*f,.203*rise,.093,.87);
     }
   }
   if(base>.1)pedestal(back,front,width,ground,base);
@@ -101,19 +101,50 @@ export function courtBuilding(T,root,kit,site){
     }
     for(const t of rows)slab(0,deck+h-.045,t,w,.101,.549,.69);
   }
-  function chamber(a,b,w,h){
-    slab(0,deck+h/2,(a+b)/2,w,h,b-a,.74);
-    block(0,(a+b)/2,w,b-a);
-    cornice(a,b,w,deck+h);
-    for(const s of signs){
-      for(const t of [a+.268,b-.268])pillar(s*w*.49,t,deck,h,.16);
-      pillar(s*1.04,b+.084,deck,h,.127);
+  function chamber(a,b,w,h,opening){
+    // Two leaves, returned jambs, and a walkable aisle in the footprint
+    // previously occupied by the solid core. Keep the outside elevations.
+    const thick=.47,room=(w-opening)/2,dy=h*.88;
+    function wall(x,z,width,depth){
+      slab(x,deck+h/2,z,width,h,depth,.74);block(x,z,width,depth);
     }
-    m.box(0,deck+h*.416,b+.047,1.82,h*.838,.131,'#30201b');
-    for(const s of signs)for(let j=0;j<4;j++)
-      m.box(s*(.109+.204*j),deck+h*.382,b+.12,.191,h*.759,.093,'#553525');
-    for(const f of [.132,.561,.72])m.box(0,deck+h*f,b+.198,1.624,.088,.066,'#825a2a','metal');
-    slab(0,deck+h*.831,b+.132,2.66,.188,.481);
+    wall(0,a+.24,w,.48);
+    cornice(a,b,w,deck+h);
+    const long=b>5;
+    for(const s of signs){
+      wall(s*(w-thick)/2,(a+b)/2,thick,b-a);
+      wall(s*(opening+room)/2,b-.244,room,.488);
+      for(const t of [a+.268,b-.268])pillar(s*w*.49,t,deck,h,.16);
+      pillar(s*(opening/2+.14),b+.084,deck,h,.127);
+      for(const k of [0,1,2]){
+        const x=s*(opening/2+.056+.129*k);
+        slab(x,deck+dy/2,b+.07-k*.055,.109,dy,.18,.83+.056*k);
+      }
+      // Open timber leaves with projecting brass strap ends.
+      const d=opening*.459,x=s*(opening*.5-.056);
+      m.box(x,deck+dy*.5,b-.52-d/2,.106,dy,d,'#774328');
+      for(const f of [.09,.34,.66,.91]){
+        m.box(x-s*.063,deck+dy*f,b-.52-d/2,.029,.057,d,'#d49952','metal');
+        for(let k=0;k<5;k++)put('small',x-s*.091,deck+dy*f,b-.56-k*d*.209,
+          .065,.059,.059,'#d59c4d','metal');
+      }
+      if(long){
+        for(let z=2.54;z<b-1.41;z+=2.09){
+          pillar(s*(opening*.5+.241),z,deck,h,.199,true);
+          if(s===1)slab(0,deck+h-.127,z,w-.87,.264,.437,.68);
+        }
+        slab(s*(opening*.5+.24),deck+h-.119,(b+1.8)/2,.613,.24,b-1.8,.85);
+        wall(s*(w+opening)*.25,1.857,(w-opening)*.5,.426);
+        pillar(s*(opening/2+.046),2.121,deck,h,.172,true);
+      }
+      for(let j=0;j<7;j++)slab(s*(w/2-thick),deck+h*(j+.5)/7,(a+b)/2,
+        .067,h/7-.004,b-a-.91,.54+.07*cos(j));
+    }
+    for(let j=0;j<7;j++)slab(0,deck+h*(j+.5)/7,a+.465,w-.94,h/7-.004,.107,.61);
+    slab(0,deck+(dy+h)*.5,b-.136,opening+.08,h-dy,.731,.78);
+    slab(0,deck+dy,b+.076,opening+.737,.141,.448);
+    for(let j=0;j<Math.floor(b-a);j++)
+      slab(0,deck+.003,b-.5-j,opening+.036,.015,.996,.72+.062*cos(9*j));
   }
   // Local recess, slender attached columns and a projecting canopy.
   function bay(x,z,a,y,h,w,grille=false){
@@ -161,7 +192,7 @@ export function courtBuilding(T,root,kit,site){
       mesh.material.vertexColors=true;
     }
   }
-  return {...m,stone,profile,slab,pedestal,stairs,porch,pillar,cornice,chamber,bay,peak,end};
+  return {...m,granite,stone,profile,slab,pedestal,stairs,porch,pillar,cornice,chamber,bay,peak,end};
 }
 
 export function siteHeight(site,x,z,base){

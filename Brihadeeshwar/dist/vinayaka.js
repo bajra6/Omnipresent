@@ -1,3 +1,4 @@
+import {roundedSections} from './sculpture.js';
 import {batch,mould} from './temple-stone.js';
 
 const {PI,sin,cos,abs,min,max}=Math;
@@ -33,7 +34,8 @@ export function vinayaka(T,hall,photo,deck){
     return [x-377,964-y,z,u/780,v/1048,ao];
   }
   // [height in image, left, right, centre depth, radius in depth]
-  function section(rows,n=24,detail,torso=false){
+  function section(rows,n=32,detail,torso=false){
+    rows=roundedSections(rows);
     cut.grid(n,rows.length-1,(u,v)=>{
       const [y,l,r,d,b]=rows[Math.round(v*(rows.length-1))];
       const a=tau*(u-.5),q=cos(a),x=(l+r+(r-l)*sin(a))*.5;

@@ -1,3 +1,4 @@
+import {garbhagriha} from './garbhagriha.js';
 import {batch,stonePhoto} from './temple-stone.js';
 import {buildTalas} from './vimana.js';
 import {carving} from './carving.js';
@@ -37,39 +38,7 @@ export function buildSanctuary(T,root,kit){
   photo('raja',401,858)([6,4,392,835],-5.756,3.16,Z,-pi/2,2.14,4.59);
   photo('fresco',500,648)([57,33,439,609],5.756,3.18,Z,pi/2,3.05,4.56);
   for(const id of ['raja','fresco'])kit.photos.get(id).emissive.set(0xa69684);
-  // Dark dressed stone, with the linga and the stepped avudaiyar turned
-  // as separate continuous profiles. Leave viewing space at the threshold.
-  const granite=kit.materials.trim.clone();granite.color.set(0x251f1a);
-  granite.roughness=.33;
-  const brass=new T.MeshStandardMaterial({color:0xe99e39,roughness:.36,metalness:.46});
-  const ember=new T.MeshBasicMaterial({color:0xffce65});
-  A.lathe(g,granite,[[0,0],[2.04,0],[2.05,.18],[1.95,.25],[1.8,.29],[1.79,.42],[1.7,.53],
-    [1.59,.63],[1.52,.81],[1.6,.88],[1.8,.92],[2.025,1.12],[2.039,1.22],[2.16,1.29],
-    [2.16,1.42],[2.03,1.46],[1.853,1.405],[.82,1.405],[0,1.42]],0,floor,Z,72);
-  A.lathe(g,granite,[[.934,1.387],[.938,3.94],[.929,4.17],[.907,4.33],[.848,4.49],
-    [.752,4.61],[.58,4.69],[.29,4.756],[0,4.777]],0,floor,Z,80);
-  block(0,Z,4.3,4.3);
-  for(const y of [3.36,3.547,3.734]){
-    A.surface(g,new T.MeshStandardMaterial({color:0xf0e4cf}),40,3,(u,v)=>{
-      const a=1.92*(u-.5);
-      return [.944*Math.sin(a),floor+y+(v-.5)*.102*Math.sin(pi*u)**.29+.008*Math.sin(u*21),.944*Math.cos(a)+Z,u,v];
-    });
-  }
-  A.add(g,new T.SphereGeometry(.137,28,18),new T.MeshStandardMaterial({color:0xac2010}),0,6.43,Z+.94).scale.z=.28;
-  // Standing oil lamps with a flared bowl and five small points of light.
-  for(const s of [-1,1]){
-    const x=s*1.31,z=-52.89;
-    A.lathe(g,brass,[[0,0],[.237,0],[.264,.045],[.206,.12],[.115,.176],[.06,.312],
-      [.093,.394],[.049,.56],[.046,1.144],[.106,1.25],[.12,1.346],[.29,1.453],
-      [.297,1.495],[.081,1.477],[.057,1.641],[.083,1.702],[0,1.884]],x,floor,z);
-    for(let k=0;k<5;k++){
-      const a=2*pi*k/5;
-      A.add(g,new T.SphereGeometry(.026,9,7),ember,x+.261*Math.sin(a),floor+1.539,z+.261*Math.cos(a)).scale.y=2.48;
-    }
-    block(x,z,.52,.52);
-  }
-  const lamp=new T.PointLight(0xffb052,43,8,2);
-  lamp.position.set(.71,5.52,-53.09);g.add(lamp);
+  garbhagriha(T,g,kit,floor,Z);
 
   // A pair of square storeys. A niche is the space left between the
   // projecting jambs, with a sculpture standing forward of the back wall.

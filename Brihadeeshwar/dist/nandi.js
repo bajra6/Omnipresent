@@ -239,7 +239,8 @@ export function buildPavilion(T,root,kit){
   root.add(bull);
   materials.fabric=new T.MeshStandardMaterial({roughness:.82});
   const monolith=sculpture(T,bull,materials.trim,put);
-  block(0,z-.22,3.85,7.08);
+  // Leave a small viewing margin outside the rail on every side.
+  block(0,z-.22,4.63,7.86);
   const bronze='#ac7840';
   for(let side=0;side<4;side++){
     const span=side%2?7.08:3.85, n=Math.round(span/.175);

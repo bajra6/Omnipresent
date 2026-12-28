@@ -1,4 +1,4 @@
-import {hallExterior} from './hall-exterior.js';
+import {hallExterior,porchPosts} from './hall-exterior.js';
 import {carving} from './carving.js';
 import {mason} from './mason.js';
 
@@ -91,7 +91,7 @@ export function buildHalls(T,root,kit){
       pier(s*6.71,(a+b)/2,.6,b-a,h);
     }
     for(const dz of [-7.949,-10.011,-12.51]){
-      for(const a of [2.93,5.068])pilaster(s*a,floor,dz,4.22,.513);
+      for(const a of porchPosts)pilaster(s*a,floor,dz,4.22,.513);
     }
     for(const a of [4.01,6.22]){
       const x=s*a;
@@ -99,13 +99,13 @@ export function buildHalls(T,root,kit){
     }
     // Individual guardians from the entrance photograph. Their crowns,
     // bent knees and raised hands have different silhouettes.
-    const x=s*2.456;
-    box(x,4.982,-12.793,1.79,4.204,.287,dark);
+    const x=s*2.544;
+    for(let j=0;j<6;j++)box(x,3.23+.7*j,-12.795,1.935,.699,.289,j%2?'#efce9e':'#f1c997');
     gatekeeper(sculpture,x,s);
     const bay=facade(x,-12.621,0,0);
-    for(const k of [-1,1])bay.post(k*.967,3.042,.133,.249,3.93);
-    box(x,2.997,-12.626,1.869,.237,.65,light);
-    box(x,7.008,-12.602,1.883,.274,.761,light);
+    for(const k of [-1,1])bay.post(k*1.018,3.042,.133,.198,3.93);
+    box(x,2.997,-12.626,2.192,.237,.65,light);
+    box(x,7.008,-12.602,2.192,.274,.761,light);
   }
   // Use the two distinct rows of the Mukha mandapa and leave the middle
   // aisle open through the denser Maha mandapa.
@@ -162,7 +162,7 @@ function gatekeeper(sculpture,x,side){
     const path=rows.slice().reverse().map(([y,a,b,d=1])=>[(low-y)/(low-high),a/205,b/205,d]);
     const v=t=>rect[1]+(rect[3]-rect[1])*t/455;
     sculpture('door',[rect[0],v(high),rect[2],v(low)],x,3.058+(455-low)*scale,-12.542+offset,
-      0,1.746,(low-high)*scale,depth,path,detail,20);
+      0,1.71,(low-high)*scale,depth,path,detail,20);
   }
   const folds=(u,v)=>.05*Math.cos(69*v)+.06*Math.cos(23*v+u*5);
   if(left){

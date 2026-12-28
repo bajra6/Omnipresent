@@ -1,3 +1,6 @@
+import {roundedSections} from './sculpture.js';
+import {dancingShiva} from './nataraja.js';
+import {shrineAltar} from './icons.js';
 import {blossom} from './shrine-stone.js';
 import {batch} from './temple-stone.js';
 import {ganesha,buildGanapati} from './ganapati.js';
@@ -23,11 +26,16 @@ export function courtyardHeight(x,z,base){
 }
 
 function periyanayaki(T,root,kit){
-  const {stone,slab,profile,pedestal,pillar,porch,chamber,bay,peak,end}=courtBuilding(T,root,kit,amman);
+  const b=courtBuilding(T,root,kit,amman);
+  shrineAltar(T,b,amman,'Periyanayaki');
+  const {stone,slab,profile,pedestal,pillar,porch,chamber,bay,peak,end}=b;
   // The open, six-post front sits almost flush with the court. Only the
   // enclosed part has a high plinth. The eave sweeps back down both sides.
-  pedestal(-3.68,9.11,7.4,.04,1.27);
-  chamber(-3.42,9.18,6.77,3.84);
+  // Leave the approach clear between raised side courses.
+  for(const s of [-1,1])pedestal(-3.68,9.11,1.34,.04,1.27,3.03*s);
+  for(const s of [-1,1])b.block(s*3.03,2.715,1.34,12.79);
+  pedestal(-3.68,-3.194,5.14,.04,1.27);
+  chamber(-3.42,9.18,6.77,3.84,2.095);
   porch(9.18,18.37,8.357,3.84,[.976,2.331,3.746],[9.83,12.59,15.19,17.912]);
   // The flared ends of the transverse beams turn inwards over the aisle.
   for(const z of [9.83,12.59,15.19,17.912]){
@@ -98,7 +106,7 @@ function sideWall(b,x,z,length,y,h,w,n,across){
 
 function danceHall(T,root,kit){
   const b=courtBuilding(T,root,kit,nataraja);
-  const {photo,porch,pillar,slab,block,end}=b;
+  const {porch,pillar,slab,block,end}=b;
   const y=nataraja.deck,h=3.56,t=y+h;
   porch(-5.04,5.11,6.73,h,[1.172],[-2.36,-.68,1,2.68,4.677],false);
   for(const s of [-1,1]){
@@ -126,17 +134,18 @@ function danceHall(T,root,kit){
   block(0,-4.94,6.22,.386);
   slab(0,y+h/2,-4.94,6.22,h,.386);
   slab(0,1.016,-4.17,2.88,.405,1.34,.61);
-  block(0,-4.17,2.88,1.34);
-  photo('dancing',226,302)([29,14,206,284],0,1.246,-4.733,0,2.061,3.071);
-  kit.photos.get('dancing').emissive.set(0x977a58);
-  for(const s of [-1,1])slab(s*1.074,2.792,-4.657,.113,3.17,.223);
+  block(0,-3.06,5.66,3.88);
+  dancingShiva(T,b);
+  for(const s of [-1,1])pillar(s*1.219,-4.512,1.204,3.151,.115);
   end();
 }
 
 function murugan(T,root,kit){
-  const {photo,elevation,slab,chamber,porch,pillar,bay,profile,stairs,peak,end}=courtBuilding(T,root,kit,subramanya);
+  const b=courtBuilding(T,root,kit,subramanya);
+  shrineAltar(T,b,subramanya,'Shanmukha');
+  const {photo,elevation,slab,chamber,porch,pillar,bay,profile,stairs,peak,end}=b;
   const side=photo('muruga',960,720),pi=Math.PI;
-  chamber(-3.721,13.967,7.42,3.716);
+  chamber(-3.721,13.967,7.42,3.716,2.669);
   porch(14.06,19.129,8.079,3.626,[1.868,3.673],[14.515,16.329,18.719]);
   stairs(-4.13,15.418,-pi/2,1.644,4.03,0,2.16,true);
   // The lateral flight starts at the southern edge of the raised floor.
@@ -235,14 +244,15 @@ function sageHall(T,root,kit){
   for(let i=-10;i<=10;i++)slab(i*.293,4.146,2.618,.289,.173,.195,.87);
   slab(0,.889,-1.714,2.134,.399,1.202,.56);
   slab(0,1.132,-1.714,2.257,.115,1.269,.76);
-  block(0,-1.714,2.257,1.269);
+  block(0,-.68,4.76,3.2);
   // Trace separate sections through the crown, face, shawl, folded legs,
   // arms and flower strands in Hari Shankar05's portrait of Karuvurar.
   const mat=A.photo('karuvurar',0xead6bd,.002);
   mat.emissive.set(0x8e7f68);
   const cut=batch(T,g,mat);
   function section(rows){
-    cut.grid(32,rows.length-1,(u,v)=>{
+    rows=roundedSections(rows);
+    cut.grid(40,rows.length-1,(u,v)=>{
       const [py,l,r,d,offset]=rows[Math.round((1-v)*(rows.length-1))];
       const a=(u-.5)*2*Math.PI,px=(l+r+(r-l)*Math.sin(a))/2;
       const depth=offset+d*Math.cos(a);
@@ -270,10 +280,11 @@ function sageHall(T,root,kit){
 }
 
 function chandesha(T,root,kit){
-  const {slab,photo,block,put,chamber,stairs,porch,pillar,bay,elevation,peak,profile,end}=
-    courtBuilding(T,root,kit,chandikesvara);
+  const b=courtBuilding(T,root,kit,chandikesvara);
+  shrineAltar(T,b,chandikesvara,'Chandikesvara');
+  const {slab,photo,block,put,chamber,stairs,porch,pillar,bay,elevation,peak,profile,end}=b;
   const pi=Math.PI,detail=photo('chandesha',500,632);
-  chamber(-2.133,2.073,4.177,2.356);
+  chamber(-2.133,2.073,4.177,2.356,1.896);
   porch(2.117,4.588,4.289,2.356,[],[],false);
   stairs(-2.26,3.352,-pi/2,1.433,2.628,0,1.411,true);
   for(const s of [-1,1]){

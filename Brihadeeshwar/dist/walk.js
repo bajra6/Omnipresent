@@ -12,7 +12,7 @@ const ground=(x,z)=>courtyardHeight(x,z,templeHeight(x,z));
 const el=id=>document.getElementById(id);
 const canvas=el('world'), panel=el('panel');
 const views=[
-  {name:'Maratha entrance',x:0,z:maratha.east+21,yaw:0,pitch:.29},
+  {name:'Maratha entrance',x:0,z:maratha.east+27,yaw:0,pitch:.249},
   {name:'Keralantakan east',x:0,z:maratha.east-3.88,yaw:0,pitch:.615,lens:88},
   {name:'Outer courtyard',x:12,z:outer.east-9,yaw:-.5,pitch:.22},
   {name:'Rajarajan east',x:0,z:outer.east-6.4,yaw:0,pitch:.326,frameGate:true},
@@ -33,7 +33,7 @@ const views=[
   {name:'Mukha mandapa',x:0,z:-8.22,yaw:0,pitch:0.093},
   {name:'Maha mandapa',x:0,z:-24,yaw:0,pitch:0},
   {name:'Antarala',x:0,z:-40.93,yaw:0,pitch:0},
-  {name:'Sanctuary threshold',x:0,z:-49.14,yaw:0,pitch:0.14},
+  {name:'Sanctuary threshold',x:0,z:-49.14,yaw:0,pitch:.066,lens:49},
   {name:'Pradakshina path',x:6.95,z:-49.27,yaw:0,pitch:0},
   {name:'Vimana south',x:-29,z:-56,yaw:Math.PI/2,pitch:.568,lens:79},
   {name:'Periyanayaki Amman',x:1.31,z:5.51,yaw:2.037,pitch:.168,lens:56},
@@ -81,6 +81,27 @@ async function start(){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
   const {obstacles}=buildArchitecture(T,scene);
+  // Keep one local lamp for the four secondary shrines. Its position is
+  // attached to the altar and its intensity fades before changing rooms.
+  const altarLight=new T.PointLight(0xffce89,0,5.8,2);
+  scene.add(altarLight);
+  const altars=[];
+  scene.traverse(o=>{
+    if(!['Periyanayaki','Shanmukha','Chandikesvara','Dancing Shiva'].includes(o.name))return;
+    const pos=o.localToWorld(new T.Vector3(-.43,1.59,1.63));
+    altars.push({pos,k:o.scale.x});
+  });
+  function lightAltar(){
+    let strength=0;
+    for(const {pos,k} of altars){
+      const f=T.MathUtils.smoothstep(12-camera.position.distanceTo(pos),0,7);
+      if(f<=strength)continue;
+      strength=f;altarLight.position.copy(pos);
+      altarLight.distance=4.45*k;
+      altarLight.intensity=7.6*k*k*f;
+    }
+    if(!strength)altarLight.intensity=0;
+  }
   const shadowSize = matchMedia('(pointer:coarse)').matches ? 2048 : 4096;
   const sky=buildEnvironment(T,scene,obstacles,Math.min(renderer.capabilities.maxTextureSize,shadowSize));
   const fly=flybys(T,scene);
@@ -131,7 +152,14 @@ async function start(){
   const stops={'#compound':35,'#maratha':0,'#vimana-halls':33,'#hall-stone':34,'#vimana-porch':32,'#vimana-east':30,'#vimana-corner':31,'#chandikesvara':29,'#karuvoorar':28,'#ganesha':27,'#subramanya':26,'#nataraja':25,'#amman':24,'#sanctum':21,'#gallery':22,'#south':23,'#porch':17,'#mukha':18,'#maha':19,'#antarala':20,'#cloister':6,'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
     '#rajarajan':3,'#rajarajan-east':3,'#rajarajan-west':11,'#rajarajan-south':12,'#rajarajan-north':13,'#rajarajan-guardians':14,
     '#keralantakan-south':15,'#keralantakan-north':16};
-  const followLink=()=>teleport(views[stops[location.hash] ?? 0]);
+  // Interior starts leave the exterior bookmarks and compact map intact.
+  const darshan=new Map([
+    ['#devi',{name:'Periyanayaki Amman',x:22.94,z:9.58,yaw:Math.PI/2,pitch:-.015,lens:55}],
+    ['#kartikeya',{name:'Subramanya shrine',x:27,z:-72.58,yaw:0,pitch:-.086,lens:59}],
+    ['#chandikesvara-inside',{name:'Chandikesvara shrine',x:15.84,z:-49.7,yaw:Math.PI/2,pitch:-.228,lens:55}],
+    ['#nataraja-inside',{name:'Nataraja mandapa',x:24.84,z:40,yaw:Math.PI/2,pitch:.012,lens:49}]
+  ]);
+  const followLink=()=>teleport(darshan.get(location.hash) ?? views[stops[location.hash] ?? 0]);
   followLink();
   window.addEventListener('hashchange',followLink);
   function stopWalking(){keys.clear();stick.x=stick.y=0;el('knob').style.transform='';}
@@ -287,6 +315,7 @@ async function start(){
     if(overhead)camera.position.set(0,77,180);
     sky.position.copy(camera.position);
     camera.rotation.set(pitch,-yaw,0,'YXZ');
+    lightAltar();
   }
   function frame(now){
     const real=last?(now-last)/1000:0,dt=Math.min(real,.055);last=now;
@@ -329,4 +358,3 @@ start().catch(error=>{
     ? 'This browser could not start WebGL 2. Check hardware acceleration or try a WebGL 2 browser.'
     : 'The courtyard could not finish loading. '+error.message;
 });
-
