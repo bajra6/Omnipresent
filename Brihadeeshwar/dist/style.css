@@ -32,14 +32,24 @@ header,footer{position:absolute;left:clamp(16px,3.2vw,60px);right:clamp(16px,3.2
   border:1px solid #d7b785;
   color:#39281e;
 }
+#panel[open]:has(#directions:not([hidden])) {display:flex;flex-direction:column}
+#panel .entry,.panel-head {flex:none}
 #panel.welcome {margin:auto auto auto 5vw}
+#panel.welcome #directions {
+  /* Scroll on its own layer while the scene is being built. */
+  will-change:transform;
+  scrollbar-width:auto;
+}
+#panel.welcome #directions::-webkit-scrollbar {width:15px}
 #panel.welcome::backdrop {
   background:linear-gradient(90deg,#190e0a77,transparent 70%),#3b2923 url('./courtyard.webp') 20% center/cover no-repeat;
 }
 #panel.welcome .panel-head,#panel:has(#mapView:not([hidden])) .entry {display:none}
 #panel:has(#directions:not([hidden])) .panel-head {padding:8px 20px 0 28px}
 #directions {
-  overflow:auto;
+  min-height:0;
+  overflow-y:auto;
+  touch-action:pan-y pinch-zoom;
   overscroll-behavior:contain;
   max-height:calc(92dvh - 72px);
   padding:0 28px 10px;
@@ -134,7 +144,8 @@ header,footer{position:absolute;left:clamp(16px,3.2vw,60px);right:clamp(16px,3.2
 #practice {margin-top:14px}
 #lesson[data-step="done"] button {background:#703717;color:#fff5e2}
 #walk:has(#lesson:not([hidden])) :is(header,#hint) {visibility:hidden}
-#walk:has(#lesson[data-step="walk"]:not([hidden])) #arrows button:first-child {
+#walk:has(#lesson[data-step="walk"]:not([hidden])) #arrows [data-step="ArrowUp"],
+#walk:has(#lesson[data-step="side"]:not([hidden])) #arrows [data-step="ArrowRight"] {
   color:#432411;
   background:#ffe3a7;
   box-shadow:0 0 0 4px #8b431e,0 0 0 7px #ffecbfa8;
@@ -160,4 +171,38 @@ header,footer{position:absolute;left:clamp(16px,3.2vw,60px);right:clamp(16px,3.2
 
 .keyGuide {display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;list-style:none;padding:0;margin:8px 0 4px}
 .keyGuide b {display:block;color:#703717;font-size:1rem}
-#walk:has(#lesson:not([hidden])) #musicButton {display:none}
+#walk:has(#lesson:not([hidden])) :is(#musicButton,.position) {display:none}
+#walk:has(#lesson:not([hidden])) .tools {margin-left:auto}
+#walk:has(#lesson:not([hidden]):is([data-step="map"],[data-step="done"])) #arrows {display:none}
+#walk:has(#lesson:not([hidden])) #mapButton {
+  background:#ffe3a7;color:#432411;box-shadow:0 0 0 4px #8b431e,0 0 0 7px #ffecbfa8;
+  min-width:90px;min-height:48px;font-size:1.1rem;font-weight:600;
+}
+#stayHere {margin-top:12px;width:100%;min-height:44px;border-radius:22px;background:#703717;color:#fff5e2;border:0}
+#mapTitle {outline:none}
+#mapView:has(#stayHere:not([hidden])) #plan {max-height:24dvh;object-fit:contain}
+
+.lesson-copy {flex:1;min-width:0}
+#lessonMeter:not([hidden]) {display:flex;align-items:center;gap:12px;margin-top:10px}
+#lessonValue {font-size:.95rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:#733714}
+#lessonProgress {width:100%;min-width:0;height:10px;accent-color:#8d431c;border:0;border-radius:10px;overflow:hidden;background:#ddcbb0}
+#lessonProgress::-webkit-progress-bar {background:#ddcbb0}
+#lessonProgress::-webkit-progress-value {background:#8d431c;border-radius:10px}
+#lessonProgress::-moz-progress-bar {background:#8d431c;border-radius:10px}
+#sight,#carving {
+  position:absolute;
+  pointer-events:none;
+  translate:-50% -50%;
+  border-radius:50%;
+  box-shadow:0 0 0 2px #37210cbb,0 3px 10px #28100066;
+}
+#sight {top:50%;left:50%;width:12px;height:12px;background:#fffdf1;border:2px solid #38210a}
+#carving {width:clamp(40px,8vmin,72px);aspect-ratio:1;border:4px solid #ffda77}
+#lesson:not([hidden]) {z-index:1;max-height:46dvh;overflow:auto}
+#lesson:not([hidden]) #skipLesson {position:sticky;top:0}
+#walk:has(#lesson:is([data-step="turn"],[data-step="return"],[data-step="aim"]):not([hidden])) #arrows {visibility:hidden}
+@media(max-height:500px) {
+  #lesson:not([hidden]) {width:min(530px,90vw);max-height:45dvh}
+  #lessonMeter:not([hidden]) {margin-top:4px}
+  #lesson h2 {margin:1px 0}
+}

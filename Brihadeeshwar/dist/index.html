@@ -27,7 +27,7 @@
         <button id="help" aria-label="Walking controls and credits" aria-haspopup="dialog">?</button>
       </div>
     </footer>
-    <div id="hint">Arrow keys to walk, Shift to run <span>·</span> M for map</div>
+    <div id="hint">Click the temple to look around <span>·</span> M for map</div>
     <div id="arrows" role="group" aria-label="Walking controls">
       <button data-step="ArrowUp" aria-label="Walk forward" aria-keyshortcuts="ArrowUp">&#8593;</button>
       <button data-step="ArrowLeft" aria-label="Step left" aria-keyshortcuts="ArrowLeft">&#8592;</button>
@@ -35,13 +35,21 @@
       <button data-step="ArrowRight" aria-label="Step right" aria-keyshortcuts="ArrowRight">&#8594;</button>
     </div>
     <aside id="lesson" hidden aria-label="Walking practice">
-      <div aria-live="polite" aria-atomic="true">
-        <span id="lessonStep"></span>
-        <h2 id="lessonTitle"></h2>
-        <p id="lessonTip"></p>
+      <div class="lesson-copy">
+        <div aria-live="polite" aria-atomic="true">
+          <span id="lessonStep"></span>
+          <h2 id="lessonTitle"></h2>
+          <p id="lessonTip"></p>
+        </div>
+        <div id="lessonMeter">
+          <progress id="lessonProgress" aria-labelledby="lessonTitle" max="100" value="0"></progress>
+          <span id="lessonValue"></span>
+        </div>
       </div>
       <button id="skipLesson">Skip</button>
     </aside>
+    <div id="sight" hidden aria-hidden="true"></div>
+    <div id="carving" hidden aria-hidden="true"></div>
 
     <dialog id="panel" class="welcome" aria-labelledby="verse">
       <div class="panel-head"><span class="place">Temple walk</span><button id="close" aria-label="Close">×</button></div>
@@ -61,9 +69,10 @@
               <li><b>Right &#8594; / D</b> Right</li>
             </ul>
           </dd>
-          <dt>Look</dt><dd>Move the mouse or use I, J, K, L. Click for continuous mouse-look. Esc releases the cursor.</dd>
+          <dt>Run</dt><dd>Hold Shift while walking to go faster.</dd>
+          <dt>Look</dt><dd>Click the temple once. Move your mouse or slide one finger on your trackpad to look around. Press Esc to get your pointer back. You can also use I, J, K, L to look.</dd>
           <dt>Touch</dt><dd>Hold an on-screen arrow to walk. Lift your finger to stop. Swipe the scene to look around.</dd>
-          <dt>Map</dt><dd>Press M or tap Map. Pick Vimana crown for a close-up. Walk to zoom out.</dd>
+          <dt>Map</dt><dd>Press M or tap Map. Choose a place to teleport there instantly. Pick Vimana crown for a close-up. Walk to zoom out.</dd>
           <dt>Music</dt><dd>Music starts after practice. Press B or tap Music to pause or resume.</dd>
         </dl>
         <button id="practice" hidden>Practice walking</button>
@@ -126,11 +135,13 @@
           <div class="loadRow"><span id="stage" role="status">Opening the courtyard</span><span id="percent">0%</span></div>
           <progress id="progress" max="100" value="0" aria-labelledby="stage"></progress>
         </div>
-        <button id="enter" hidden>Begin walk <span aria-hidden="true">→</span></button>
+        <button id="enter" hidden>Start walking practice <span aria-hidden="true">→</span></button>
       </div>
-      <section id="mapView" hidden><h2 id="mapTitle">Temple grounds</h2><p>North is up. The arrow shows your position and direction.</p>
+      <section id="mapView" hidden><h2 id="mapTitle" tabindex="-1">Temple grounds</h2>
+        <p>Choose a place below to teleport there instantly. The red arrow shows where you are facing.</p>
         <canvas id="plan" width="400" height="230" aria-label="Plan of the courtyard with current position"></canvas>
         <div id="locations"></div>
+        <button id="stayHere" hidden>Finish practice here</button>
         <p>Walk to leave the aerial view. Press M to toggle the map.</p>
       </section>
     </dialog>
@@ -139,7 +150,7 @@
     const welcome = document.getElementById('panel');
     welcome.showModal();
     welcome.addEventListener('cancel', event => {
-      if (!document.getElementById('loading').hidden) event.preventDefault();
+      if (welcome.classList.contains('welcome')) event.preventDefault();
     });
   </script>
   <script type="module" src="./walk.js"></script>

@@ -108,20 +108,31 @@ export async function buildArchitecture(THREE, scene) {
     put(form,x,y,z,w,h,d,tint,kind==='trim'?'granite':kind,...rotation);
   const kit={put:dressed,block,materials:{...materials,trim:granite},photos:new Map()};
   // Let image requests start and leave time for input on the welcome panel.
-  const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(resolve=>setTimeout(resolve,0));
+  let sliceStart=performance.now();
+  async function yieldToBrowser(){
+    if(performance.now()-sliceStart<12)return;
+    await new Promise(resolve=>setTimeout(resolve,0));
+    sliceStart=performance.now();
+  }
   await yieldToBrowser();
   const crownBase=buildSanctuary(THREE,root,kit);
+  await yieldToBrowser();
   buildHalls(THREE,root,kit);
   await yieldToBrowser();
   const nandi=buildPavilion(THREE,root,{put,block,face,materials});
+  await yieldToBrowser();
   buildVimanaCrown(THREE,root,0,crownBase,-56,kit.materials,nandi,kit.vimanaMap);
+  await yieldToBrowser();
   buildRajarajan(THREE,root,{put,block,materials});
+  await yieldToBrowser();
   buildCloister(THREE,root,{put:dressed,materials,block,geometries});
   await yieldToBrowser();
-  buildCourt(THREE,root,kit);
+  await buildCourt(THREE,root,kit,yieldToBrowser);
+  await yieldToBrowser();
   buildCompound(THREE,root,{materials,put,block});
   await yieldToBrowser();
   buildKeralantakan(THREE,root,{materials,block,put});
+  await yieldToBrowser();
   buildMaratha(THREE,root,block,materials);
   await yieldToBrowser();
   for(const {form,mat,matrices,colors} of batches.values()){

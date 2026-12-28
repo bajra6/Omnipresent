@@ -404,11 +404,9 @@ function chandesha(T,root,kit){
   end();
 }
 
-export function buildCourt(T,root,kit){
-  periyanayaki(T,root,kit);
-  chandesha(T,root,kit);
-  sageHall(T,root,kit);
-  buildGanapati(T,root,kit);
-  murugan(T,root,kit);
-  danceHall(T,root,kit);
+export async function buildCourt(T,root,kit,yieldToBrowser){
+  for(const build of [periyanayaki,chandesha,sageHall,buildGanapati,murugan,danceHall]){
+    build(T,root,kit);
+    await yieldToBrowser();
+  }
 }

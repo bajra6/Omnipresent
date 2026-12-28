@@ -69,7 +69,7 @@ async function start(){
   };
   manager.onProgress=(_,loaded,total)=>{
     const label='Loading textures ('+loaded+' of '+total+')';
-    advance(15+Math.floor(78*loaded/total),label);
+    advance(Math.max(progress.value,15+Math.floor(70*loaded/total)),label);
   };
 
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -108,11 +108,41 @@ async function start(){
   renderer.shadowMap.needsUpdate=true;
   let dirty=true;
   let ready=false;
-  advance(15,'Loading stonework and scenery');
-  manager.onLoad=()=>{
+  advance(Math.max(progress.value,15),'Loading stonework and scenery');
+  // Upload shared textures in small batches rather than doing every upload
+  // in the first render. Give the welcome panel time to handle scrolling.
+  async function prepareTextures(){
+    const textures=new Set(),materials=new Set();
+    scene.traverse(object=>{
+      if(!object.material)return;
+      if(Array.isArray(object.material))object.material.forEach(m=>materials.add(m));
+      else materials.add(object.material);
+    });
+    for(const material of materials){
+      for(const value of Object.values(material)){
+        if(value?.isTexture&&value.image&&!value.isRenderTargetTexture)textures.add(value);
+      }
+    }
+    let count=0,start=performance.now();
+    for(const texture of textures){
+      renderer.initTexture(texture);
+      count++;
+      if(performance.now()-start<12)continue;
+      advance(85+Math.floor(10*count/textures.size),'Preparing the stonework');
+      await new Promise(resolve=>setTimeout(resolve,0));
+      start=performance.now();
+    }
+  }
+  manager.onLoad=async()=>{
     if(failed){
       el('loading').textContent='A temple texture failed to load. Refresh the page to try again.';
       return;
+    }
+    try {
+      await prepareTextures();
+    }catch(error){
+      // Let Three retry any remaining uploads during the normal first draw.
+      console.warn('Texture preparation incomplete',error);
     }
     advance(96,'Rendering the courtyard');
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -172,7 +202,7 @@ async function start(){
     if(typeof id==='string')keys.delete(id);
     else heldArrows.delete(id);
     markArrows();
-    checkPractice(false,0);
+    checkPractice();
     dirty=true;
   }
   function stopWalking(){
@@ -222,70 +252,187 @@ async function start(){
     ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.restore();
   }
-  // Practise with the real camera and collision rules. Wait for a release
-  // before changing instructions so a first-time visitor can stop calmly.
-  let distance=0,initialYaw=0,initialPitch=0;
   const touchControls=matchMedia('(pointer:coarse)');
+  const progressBar=el('lessonProgress'),reading=el('lessonValue');
+  const carving=el('carving'),sight=el('sight');
+  const lookSteps=['turn','return','aim'];
+  let resumeStep='turn',dragMode=false;
+  const locked=()=>document.pointerLockElement===canvas;
+  const angleTo=target=>Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
+  let distance=0,goalYaw=0,goalPitch=0,turnSpan=0,returnView=null;
   function teach(step){
     const touch=touchControls.matches;
-    const steps={
-      walk:['Step 1 of 2','Take a few steps',touch
-        ? 'Hold the gold up arrow to walk forward. Lift your finger to stop.'
-        : 'Hold Up (\u2191) or W to walk forward. Release to stop.'],
-      look:['Step 2 of 2','Look around',touch
-        ? 'Swipe left or right across the temple to turn and look around.'
-        : 'Move your mouse or slide one finger on your trackpad to turn. You can also hold J or L.'],
-      done:['Practice complete','You are ready',touch
-        ? 'Hold any arrow to walk. Lift your finger to stop. Tap ? to practise again.'
-        : 'Use the Up, Left, Down and Right arrow keys or W/A/S/D to walk. Release to stop.']
+    const steps=touch ? ['walk','side',...lookSteps,'map']
+      : ['walk','side','capture',...lookSteps,'release','map'];
+    const directions={
+      capture:['Click the temple once','Click anywhere on the temple view below. Your pointer will disappear so you can look around. Press Esc to bring it back.'],
+      release:['Press Esc to get your pointer back','Find the Escape key at the top left of your keyboard. Press it once so you can use the buttons again.'],
+      map:['Open the map',touch
+        ? 'Tap Map at the bottom right. Choose a place to teleport there instantly, or finish practice here.'
+        : 'Click Map at the bottom right or press M. Choose a place to teleport there instantly, or finish practice here.'],
+      walk:['Walk forward 5 metres',touch
+        ? 'Keep your finger on the gold up arrow. Lift it when the bar fills.'
+        : 'Hold the Up arrow (\u2191) or W. Keep holding until the bar fills, then let go.'],
+      side:['Step right 2 metres',touch
+        ? 'Hold the gold right arrow. Lift your finger when the bar fills.'
+        : 'Hold the Right arrow (\u2192) or D to move sideways. Let go when the bar fills.'],
+      turn:['Turn around',touch
+        ? 'Swipe sideways across the temple. Lift your finger and swipe again until you face away from the gate.'
+        : 'Move your mouse or slide a finger across your trackpad to turn all the way around. You can also hold J or L.'],
+      return:['Find the arched entrance',touch
+        ? 'Swipe sideways again until the arch is in front of you.'
+        : 'Move your mouse or slide your finger sideways on the trackpad until you face the gate again. J or L works too.'],
+      aim:['Look up at the carving',touch
+        ? 'Swipe up on the gate. Bring the gold circle over the white dot.'
+        : 'Move the mouse or slide one finger up on your trackpad until the gold circle reaches the white dot. You can also hold I.'],
+      done:['Ready to explore',touch
+        ? 'Tap Explore to start. Use Map any time to visit another place.'
+        : 'Choose Explore, then click the temple to look around. Press Esc for the pointer or M for the map.']
     };
-    const [label,title,tip]=steps[step];
+    const [title,tip]=directions[step];
+    const looking=lookSteps.includes(step);
+    const dragTips={
+      turn:'Click and drag sideways across the scene to turn around. Repeat as needed, or hold J or L.',
+      return:'Drag sideways until the gate is in front of you. You can also hold J or L.',
+      aim:'Drag upwards to bring the gold circle to the white dot, or hold I.'
+    };
+    lesson.classList.remove('release');
     lesson.dataset.step=step;
-    el('lessonStep').textContent=label;
+    el('lessonStep').textContent=step==='done'?'Practice complete':
+      'Step '+(steps.indexOf(step)+1)+' of '+steps.length+(looking&&locked()?'  \u00b7  Esc for pointer':'');
     el('lessonTitle').textContent=title;
-    el('lessonTip').textContent=tip;
+    el('lessonTip').textContent=looking&&dragMode&&!touch ? dragTips[step] : tip;
+    el('mapButton').hidden=step!=='map';
+    el('help').hidden=true;
+    lesson.scrollTop=0;
+    el('skipLesson').hidden=locked();
     el('skipLesson').textContent=step==='done'?'Explore':'Skip';
     lesson.hidden=false;
+    el('lessonMeter').hidden=!looking&&step!=='walk'&&step!=='side';
+    carving.hidden=sight.hidden=step!=='aim';
+    distance=0;
+    if(step==='turn')goalYaw=Math.PI;
+    if(step==='return'){
+      const p=player.position;
+      goalYaw=Math.atan2(-p.x,p.z-(maratha.east+3));
+    }
+    if(step==='turn'||step==='return')turnSpan=Math.abs(angleTo(goalYaw));
+    if(step==='aim'){
+      // The central sculpted niche on the east face of the Maratha gate.
+      const range=Math.hypot(player.position.x,player.position.z-(maratha.east+3));
+      goalPitch=Math.atan2(10.14-camera.position.y,range);
+      turnSpan=Math.abs(goalPitch-pitch);
+    }
+    if(!el('lessonMeter').hidden)showProgress(0);
+  }
+  function showProgress(fraction){
+    const step=lesson.dataset.step;
+    const percent=Math.round(100*T.MathUtils.clamp(fraction,0,1));
+    progressBar.value=percent;
+    const text=step==='walk'||step==='side'
+      ?distance.toFixed(1)+' / '+(step==='walk'?5:2)+' m'
+      :percent+'%';
+    if(reading.textContent!==text)reading.textContent=text;
+    if(step==='aim'){
+      const height=canvas.clientHeight;
+      const offset=Math.tan(goalPitch-pitch)/Math.tan(camera.fov*Math.PI/360);
+      carving.style.left='50%';
+      carving.style.top=height*(1-offset)/2+'px';
+    }
   }
   touchControls.addEventListener('change',()=>{
     stopWalking();
-    if(!lesson.hidden)teach(lesson.dataset.step);
+    if(!lesson.hidden){
+      const travelled=distance;
+      const step=lesson.dataset.step;
+      if(touchControls.matches){
+        if(locked())document.exitPointerLock();
+        teach(step==='capture'?resumeStep:step==='release'?'map':step);
+      }else if(lookSteps.includes(step))promptCapture(step);
+      else teach(step);
+      distance=travelled;
+      checkPractice();
+    }
   });
   function beginPractice(){
     stopWalking();
     music.beginPractice();
     panel.close();
-    distance=0;
+    // Keep bookmarked starts and a visitor's place when replaying via Help.
+    const p=player.position;
+    if(!panel.classList.contains('welcome')||location.hash){
+      returnView={x:p.x,z:p.z,yaw,pitch,lens,aerial:overhead,frameGate,name:el('landmark').textContent};
+    }
+    teleport(views[0]);
     teach('walk');
-    el('skipLesson').focus({preventScroll:true});
+    canvas.focus({preventScroll:true});
+  }
+  function leaveLesson(){
+    if(locked())document.exitPointerLock();
+    lesson.hidden=carving.hidden=sight.hidden=true;
+    el('mapButton').hidden=el('help').hidden=false;
+    if(returnView)teleport(returnView);
+    returnView=null;
+    stopWalking();
   }
   function finishPractice(){
-    lesson.hidden=true;
+    leaveLesson();
     music.enterWalk();
-    stopWalking();
     canvas.focus();
   }
-  function checkPractice(walking,travel){
+  // Each exercise uses one axis. Cap travel at the requested distance so
+  // a long press cannot carry someone beyond the entrance or past a target.
+  function checkPractice(){
     if(lesson.hidden)return;
-    if(lesson.dataset.step==='walk'){
-      if(distance<.6 && distance+travel>=.6){
-        el('lessonTitle').textContent='Now let go';
-        el('lessonTip').textContent=touchControls.matches?'Lift your finger to stop walking.':'Release the key to stop walking.';
+    const step=lesson.dataset.step;
+    if(step==='walk'||step==='side'){
+      const goal=step==='walk'?5:2;
+      const remaining=goal-distance;
+      showProgress(distance/goal);
+      if(remaining>.001)return;
+      if(heldArrows.size||keys.size){
+        if(el('lessonTitle').textContent!=='Now let go'){
+          el('lessonTitle').textContent='Now let go';
+          el('lessonTip').textContent=touchControls.matches?'Lift your finger to stop.':'Release the key to stop.';
+        }
+      }else if(step==='walk')teach('side');
+      else if(touchControls.matches)teach('turn');
+      else promptCapture('turn');
+    }else if(step==='turn'||step==='return'){
+      const left=angleTo(goalYaw);
+      showProgress(1-Math.abs(left)/turnSpan);
+      if(Math.abs(left)<.085){
+        yaw+=left;
+        if(look||pressed('KeyJ','KeyL')){
+          if(!lesson.classList.contains('release')){
+            lesson.classList.add('release');
+            el('lessonTitle').textContent=step==='turn'?'You turned around!':'There is the gate!';
+            el('lessonTip').textContent=look?'Lift your finger to finish the turn.':'Release the key to finish the turn.';
+          }
+          return;
+        }
+        teach(step==='turn'?'return':'aim');
       }
-      distance+=travel;
-      if(distance>.05&&!walking&&!heldArrows.size&&!keys.size){
-        initialYaw=yaw;
-        initialPitch=pitch;
-        teach('look');
+    }else if(step==='aim'){
+      showProgress(1-Math.abs(goalPitch-pitch)/turnSpan);
+      if(Math.abs(goalPitch-pitch)<.022){
+        pitch=goalPitch;
+        teach(touchControls.matches?'map':'release');
       }
-    }else if(lesson.dataset.step==='look'&&Math.hypot(yaw-initialYaw,pitch-initialPitch)>.068){
-      teach('done');
     }
   }
-  el('skipLesson').onclick=finishPractice;
+  function promptCapture(step){
+    resumeStep=step;
+    teach('capture');
+  }
+  el('skipLesson').onclick=e=>{
+    // Enter/Space on a focused button must never skip an exercise.
+    if(lesson.dataset.step==='done'||e.detail>0)finishPractice();
+  };
   el('practice').onclick=beginPractice;
   function showPanel(map){
-    lesson.hidden=true;
+    if(!lesson.hidden&&(!map||lesson.dataset.step!=='map'))return;
+    el('stayHere').hidden=lesson.hidden;
     document.exitPointerLock?.();
     stopWalking();
     el('directions').hidden=map;
@@ -294,10 +441,16 @@ async function start(){
     el('references').open=false;
     if(map)plan();
     if(!panel.open)panel.showModal();
+    if(map)el('mapTitle').focus({preventScroll:true});
     panel.scrollTop=0;
     el('directions').scrollTop=0;
   }
   el('enter').onclick=beginPractice;
+  el('stayHere').onclick=()=>{
+    panel.close();
+    teach('done');
+    canvas.focus();
+  };
   panel.addEventListener('close',()=>{
     panel.classList.remove('welcome');
     if(lesson.hidden)music.enterWalk();
@@ -305,7 +458,7 @@ async function start(){
     el('references').open=false;
   });
   el('help').onclick=()=>showPanel(false);el('mapButton').onclick=()=>showPanel(true);el('close').onclick=()=>panel.close();
-  panel.addEventListener('click',e=>{if(el('loading').hidden&&e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
+  panel.addEventListener('click',e=>{if(!panel.classList.contains('welcome')&&e.target===panel){const b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close();}});
   const music=setupMusic(el('musicButton'));
   canvas.addEventListener('click',music.start);
 
@@ -314,13 +467,26 @@ async function start(){
     const v=views[i];
     const button=document.createElement('button');
     button.textContent=i===1?'Keralantakan':i===3?'Rajarajan':v.name;
-    button.onclick=()=>{teleport(v);panel.close();canvas.focus();};
+    button.onclick=()=>{
+      teleport(v);
+      panel.close();
+      if(!lesson.hidden){
+        // An explicit map choice takes precedence over a saved replay position.
+        returnView=null;
+        teach('done');
+      }
+      canvas.focus();
+    };
     el('locations').append(button);
   }
   const valid=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyI','KeyJ','KeyK','KeyL','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(e.code==='Escape'&&!lesson.hidden){finishPractice();return;}
+    if(e.key==='Escape'&&!panel.open){
+      if(locked())document.exitPointerLock();
+      else if(!lesson.hidden&&lesson.dataset.step==='release')teach('map');
+      return;
+    }
     if(e.code==='KeyB' && ready && !panel.open && lesson.hidden){
       if(!e.repeat)music.toggle();
       return;
@@ -349,37 +515,65 @@ async function start(){
   function turn(dx,dy){
     dirty=true;
     const speed=lens ? .0025*Math.max(.136,lens/63) : .0025;
-    yaw+=dx*speed;
-    pitch=T.MathUtils.clamp(pitch-dy*speed,-1.35,1.45);
+    const turning=!lesson.hidden&&['turn','return'].includes(lesson.dataset.step);
+    const horizontal=turning?Math.max(speed,Math.PI/(canvas.clientWidth*.77)):speed;
+    rotateView(dx*horizontal,-dy*speed);
   }
-  canvas.onpointerdown=e=>{
-    if(e.button!==0)return;
-    canvas.focus();
-    if(e.pointerType==='mouse'){
-      if(!lesson.hidden)return;
-      try { canvas.requestPointerLock?.()?.catch(()=>{}); } catch {}
-    } else {
-      look={id:e.pointerId,x:e.clientX,y:e.clientY};
-      canvas.setPointerCapture(e.pointerId);
+  function rotateView(horizontal,vertical){
+    if(lesson.hidden){
+      yaw+=horizontal;
+      pitch=T.MathUtils.clamp(pitch+vertical,-1.35,1.45);
+    }else if(lesson.dataset.step==='aim'){
+      pitch=Math.min(goalPitch,Math.max(views[0].pitch,pitch+vertical));
+    }else if(lesson.dataset.step==='turn'||lesson.dataset.step==='return'){
+      const left=angleTo(goalYaw);
+      if(Math.abs(left)<.085)return;
+      const crossing=Math.sign(left)===Math.sign(horizontal)&&Math.abs(horizontal)>Math.abs(left);
+      yaw+=crossing?left:horizontal;
     }
+  }
+  function useDrag(){
+    dragMode=true;
+    if(!lesson.hidden&&lesson.dataset.step==='capture')teach(resumeStep);
+    el('hint').textContent='Drag to look around \u00b7 M for map';
+  }
+  document.addEventListener('pointerlockerror',useDrag);
+  canvas.onpointerdown=e=>{
+    if(e.button!==0||panel.open)return;
+    canvas.focus();
+    if(e.pointerType==='mouse'&&!dragMode){
+      if(locked()||(!lesson.hidden&&lesson.dataset.step!=='capture'))return;
+      if(!canvas.requestPointerLock)useDrag();
+      else {
+        try { canvas.requestPointerLock()?.catch(useDrag); } catch { useDrag(); }
+        return;
+      }
+    }
+    if(!lesson.hidden&&lesson.dataset.step==='capture')teach(resumeStep);
+    look={id:e.pointerId,x:e.clientX,y:e.clientY};
+    canvas.setPointerCapture(e.pointerId);
   };
   document.addEventListener('mousemove',e=>{
-    if(document.pointerLockElement===canvas&&!panel.open)turn(e.movementX,e.movementY);
+    if(locked()&&!panel.open)turn(e.movementX,e.movementY);
   });
   canvas.onpointermove=e=>{
-    if(panel.open||document.pointerLockElement===canvas)return;
-    if(!lesson.hidden&&lesson.dataset.step==='walk')return;
-    if(e.pointerType==='mouse'){
-      // Immediate mouse-look also works when pointer lock is unavailable.
-      turn(e.movementX,e.movementY);
-    } else if(look&&look.id===e.pointerId){
-      turn(e.clientX-look.x,e.clientY-look.y);look.x=e.clientX;look.y=e.clientY;
-    }
+    if(panel.open||locked()||look?.id!==e.pointerId)return;
+    turn(e.clientX-look.x,e.clientY-look.y);
+    look.x=e.clientX;look.y=e.clientY;
   };
-  canvas.onlostpointercapture=()=>{look=null;};
+  canvas.onlostpointercapture=()=>{
+    look=null;
+    if(!lesson.hidden)dirty=true;
+  };
   document.addEventListener('pointerlockchange',()=>{
     stopWalking();
-    el('hint').textContent=document.pointerLockElement===canvas?'Arrow keys to walk \u00b7 Shift to run \u00b7 M for map':'Move mouse to look \u00b7 M for map';
+    if(!lesson.hidden){
+      const step=lesson.dataset.step;
+      if(locked()&&step==='capture')teach(resumeStep);
+      else if(!locked()&&step==='release')teach('map');
+      else if(!locked()&&!touchControls.matches&&lookSteps.includes(step))promptCapture(step);
+    }
+    el('hint').textContent=locked()?'Esc for pointer \u00b7 Shift to run \u00b7 M for map':'Click the temple to look around \u00b7 M for map';
     el('hint').style.opacity=1;
   });
   // Track each finger separately so releasing one direction leaves the
@@ -422,16 +616,33 @@ async function start(){
   function update(dt){
     if(dt>0)pendingSteps.clear();
     const p=player.position;
-    yaw+=(pressed('KeyL')-pressed('KeyJ'))*1.4*dt;
-    pitch=T.MathUtils.clamp(pitch+(pressed('KeyI')-pressed('KeyK'))*dt,-1.35,1.45);
-    const side=pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),forward=pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
+    rotateView((pressed('KeyL')-pressed('KeyJ'))*1.4*dt,(pressed('KeyI')-pressed('KeyK'))*dt);
+    let side=pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
+    let forward=pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown');
+    const training=!lesson.hidden;
+    if(training){
+      side=lesson.dataset.step==='side'?Math.max(0,side):0;
+      forward=lesson.dataset.step==='walk'?Math.max(0,forward):0;
+    }
     const len=Math.max(1,Math.hypot(side,forward)),sn=Math.sin(yaw),cs=Math.cos(yaw);
     const vx=(sn*forward+cs*side)/len,vz=(-cs*forward+sn*side)/len,oldX=p.x,oldZ=p.z;
-    const stride=dt*(pressed('ShiftLeft','ShiftRight')?7.4:3.7);
-    if(allowed(p.x+vx*stride,p.z))p.x+=vx*stride;
-    if(allowed(p.x,p.z+vz*stride))p.z+=vz*stride;
+    const stride=training
+      ?Math.min(dt*2.1,Math.max(0,(lesson.dataset.step==='walk'?5:2)-distance))
+      :dt*(pressed('ShiftLeft','ShiftRight')?10:5);
+    // Short collision checks keep the faster run from jumping over stair risers.
+    if(vx||vz){
+      const count=Math.max(1,Math.ceil(stride/.18));
+      const dx=vx*stride/count,dz=vz*stride/count;
+      for(let i=0;i<count;i++){
+        if(dx&&allowed(p.x+dx,p.z))p.x+=dx;
+        if(dz&&allowed(p.x,p.z+dz))p.z+=dz;
+      }
+    }
     const walking=p.x!==oldX||p.z!==oldZ;
-    checkPractice(walking,Math.hypot(p.x-oldX,p.z-oldZ));
+    if(training){
+      distance+=Math.hypot(p.x-oldX,p.z-oldZ);
+      checkPractice();
+    }
     if(walking){
       if(overhead){
         overhead=false;
