@@ -20,6 +20,11 @@ const chandikesvara={name:'Chandikesvara shrine',x:18.2,z:-49.7,south:true,deck:
   back:-2.358,front:4.641,run:0};
 const sites=[chandikesvara,karuvoorar,ganesha,subramanya,nataraja,amman];
 
+// Count a visit on the actual shrine platform, including its entrance steps.
+export function shrineAt(x,z){
+  return sites.find(site=>siteHeight(site,x,z,0)>0)?.name;
+}
+
 export function courtyardHeight(x,z,base){
   for(const site of sites)base=siteHeight(site,x,z,base);
   const landing=subramanya.x-subramanya.width/2;

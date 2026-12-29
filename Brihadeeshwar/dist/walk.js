@@ -1,6 +1,6 @@
 import {setupMusic} from './music.js';
 import {outerOutline,innerOutline,gates,maratha,outer,withinWorld,locationName} from './precincts.js';
-import {courtyardHeight} from './court.js';
+import {courtyardHeight,shrineAt} from './court.js';
 import {templeHeight,openTempleEdge} from './halls.js';
 import {cloisterHeight} from './cloister.js';
 import {pavilionHeight} from './nandi.js';
@@ -12,6 +12,19 @@ import {buildEnvironment} from './environment.js';
 const ground=(x,z)=>courtyardHeight(x,z,templeHeight(x,z));
 const el=id=>document.getElementById(id);
 const canvas=el('world'), panel=el('panel');
+function track(event,params={}){
+  window.gtag?.('event',event,params);
+}
+
+let loadFinished=false;
+function recordLoad(outcome,params={}){
+  if(loadFinished)return;
+  loadFinished=true;
+  track(outcome,{load_time_ms:Math.round(performance.now()),...params});
+}
+window.addEventListener('pagehide',event=>{
+  if(!event.persisted)recordLoad('load_abandoned');
+});
 const views=[
   {name:'Maratha entrance',x:0,z:maratha.east+27,yaw:0,pitch:.249},
   {name:'Keralantakan east',x:0,z:maratha.east-3.88,yaw:0,pitch:.615,lens:88},
@@ -65,6 +78,7 @@ async function start(){
   let failed=false;
   manager.onError=url=>{
     failed=true;
+    recordLoad('temple_load_failed',{reason:'texture'});
     console.error('Asset failed to load',url);
   };
   manager.onProgress=(_,loaded,total)=>{
@@ -153,6 +167,22 @@ async function start(){
   };
   manager.itemEnd('courtyard');
   const player=new T.Object3D(),keys=new Set(),heldArrows=new Map();
+  const arrows=el('arrows'),lesson=el('lesson');
+  let walkStarted=false;
+  const visited=new Set();
+  function recordVisit(){
+    if(!walkStarted||!lesson.hidden||overhead||!window.gtag)return;
+    const {x,z}=player.position;
+    if(Math.abs(x)<1.7&&z<=-47&&z>=-50&&!visited.has('sanctum')){
+      visited.add('sanctum');
+      track('sanctum_reached');
+    }
+    const shrine=pavilionHeight(x,z)>0?'Nandi pavilion':shrineAt(x,z);
+    if(shrine&&!visited.has(shrine)){
+      visited.add(shrine);
+      track('shrine_visit',{shrine_name:shrine});
+    }
+  }
   let yaw,pitch,last=0,frameTime=0,frameCount=0;
   let pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.65);
   let lens=0,frameGate=false,overhead=false;
@@ -178,7 +208,9 @@ async function start(){
     overhead=!!v.aerial;
     scene.fog.density=overhead ? .00312 : walkingFog;
     if(lens!==(v.lens||0)||frameGate!==!!v.frameGate){lens=v.lens||0;frameGate=!!v.frameGate;resize();}
-    dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;}
+    dirty=true;player.position.set(v.x,0,v.z);yaw=v.yaw;pitch=v.pitch;player.rotation.y=Math.PI-yaw;el('landmark').textContent=v.name;
+    recordVisit();
+  }
   const stops={'#compound':35,'#maratha':0,'#vimana-halls':33,'#hall-stone':34,'#vimana-porch':32,'#vimana-east':30,'#vimana-corner':31,'#chandikesvara':29,'#karuvoorar':28,'#ganesha':27,'#subramanya':26,'#nataraja':25,'#amman':24,'#sanctum':21,'#gallery':22,'#south':23,'#porch':17,'#mukha':18,'#maha':19,'#antarala':20,'#cloister':6,'#nandi':5,'#keralantakan':1,'#keralantakan-west':8,'#vimana':10,'#rampart':9,
     '#rajarajan':3,'#rajarajan-east':3,'#rajarajan-west':11,'#rajarajan-south':12,'#rajarajan-north':13,'#rajarajan-guardians':14,
     '#keralantakan-south':15,'#keralantakan-north':16};
@@ -192,7 +224,6 @@ async function start(){
   const followLink=()=>teleport(darshan.get(location.hash) ?? views[stops[location.hash] ?? 0]);
   followLink();
   window.addEventListener('hashchange',followLink);
-  const arrows=el('arrows'),lesson=el('lesson');
   const buttons=[...arrows.querySelectorAll('button')];
   function markArrows(){
     for(const button of buttons)button.classList.toggle('active',pressed(button.dataset.step)===1);
@@ -262,7 +293,14 @@ async function start(){
   const locked=()=>document.pointerLockElement===canvas;
   const angleTo=target=>Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));
   let distance=0,goalYaw=0,goalPitch=0,turnSpan=0,returnView=null;
+  const seenSteps=new Set();
   function teach(step){
+    // Releasing the pointer or changing input devices can repeat a prompt.
+    if(!seenSteps.has(step)){
+      seenSteps.add(step);
+      if(step==='done')track('tutorial_complete');
+      else track('tutorial_step',{step_name:step});
+    }
     const touch=touchControls.matches;
     const steps=touch ? ['walk','side',...lookSteps,'map']
       : ['walk','side','capture',...lookSteps,'release','map'];
@@ -357,6 +395,8 @@ async function start(){
     }
   });
   function beginPractice(){
+    seenSteps.clear();
+    track('tutorial_begin',{practice_type:walkStarted?'replay':'first'});
     stopWalking();
     music.beginPractice();
     panel.close();
@@ -365,8 +405,8 @@ async function start(){
     if(!panel.classList.contains('welcome')||location.hash){
       returnView={x:p.x,z:p.z,yaw,pitch,lens,aerial:overhead,frameGate,name:el('landmark').textContent};
     }
-    teleport(views[0]);
     teach('walk');
+    teleport(views[0]);
     canvas.focus({preventScroll:true});
   }
   function leaveLesson(){
@@ -378,7 +418,14 @@ async function start(){
     stopWalking();
   }
   function finishPractice(){
+    const step=lesson.dataset.step;
+    if(step!=='done')track('tutorial_skip',{step_name:step});
     leaveLesson();
+    if(!walkStarted){
+      walkStarted=true;
+      track('walk_start',{tutorial_result:step==='done'?'completed':'skipped'});
+      recordVisit();
+    }
     lookTravel=0;
     showLookHint();
     music.enterWalk();
@@ -472,6 +519,7 @@ async function start(){
     const button=document.createElement('button');
     button.textContent=i===1?'Keralantakan':i===3?'Rajarajan':v.name;
     button.onclick=()=>{
+      track('map_teleport',{destination:button.textContent});
       teleport(v);
       panel.close();
       if(!lesson.hidden){
@@ -682,6 +730,7 @@ async function start(){
       if(lens||frameGate){lens=0;frameGate=false;resize();}
       const diff=Math.atan2(vx,vz)-player.rotation.y;player.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*13);
       const name=locationName(p.x,p.z);
+      recordVisit();
       if(el('landmark').textContent!==name)el('landmark').textContent=name;
     }
     const floor=Math.max(ground(p.x,p.z),cloisterHeight(p.x,p.z),pavilionHeight(p.x,p.z));
@@ -718,6 +767,7 @@ async function start(){
       }
       if(!el('loading').hidden && !renderer.getContext().isContextLost()){
         advance(100,'Courtyard ready');
+        recordLoad('temple_ready');
         el('loading').hidden=true;
         el('enter').hidden=false;
       }
@@ -734,6 +784,7 @@ async function start(){
 start().catch(error=>{
   console.error(error);
   const failedContext=/creating WebGL context|WebGL 2 is not available/i.test(error.message);
+  recordLoad('temple_load_failed',{reason:failedContext?'webgl':'startup'});
   el('loading').textContent=failedContext
     ? 'This browser could not start WebGL 2. Check hardware acceleration or try a WebGL 2 browser.'
     : 'The courtyard could not finish loading. '+error.message;

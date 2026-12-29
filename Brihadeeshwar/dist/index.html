@@ -6,6 +6,22 @@
   <meta name="theme-color" content="#282923">
   <link rel="icon" type="image/svg+xml" href="./temple.svg">
   <title>Brihadeeshwar · Temple Walk</title>
+  <script>
+    if (location.hostname === 'brihadeeshwara.vercel.app') {
+      const measurementId = 'G-6PFZLJPENX';
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', measurementId, {
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false
+      });
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+      document.head.append(tag);
+    }
+  </script>
   <link rel="modulepreload" href="./vendor/three.module.min.js">
   <link rel="modulepreload" href="./architecture.js">
   <link rel="preload" as="image" href="./courtyard.webp">
